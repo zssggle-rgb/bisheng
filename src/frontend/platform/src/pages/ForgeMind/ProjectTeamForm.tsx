@@ -73,7 +73,7 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
   const [project, setProject] = useState<ManagedProject>(() => user && !initial.members.some(r => r.user === user)
     ? { ...initial, members: [...initial.members, newAssignment(user)] } : initial);
   const saving = useMutation(() => teamApi.save(project), { onSuccess: result => saved(result.id) });
-  const dirty = (["name", "repository", "features", "knowledgeRole", "qaPort", "qaPath", "members"] as const)
+  const dirty = (["name", "repository", "features", "knowledgeRole", "qaPort", "qaPath", "qaBuild", "releaseTarget", "members"] as const)
     .some(field => JSON.stringify(initial[field]) !== JSON.stringify(project[field]));
   const memberName = (id: number) => {
     const account = users.find(person => person.user === id);
@@ -96,11 +96,29 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
         initial.version ? <ProjectAssistantSetup project={initial.id} disabled={dirty || saving.isLoading}
           connected={() => saved(initial.id)} /> : <p>{t("fmTeam.assistantAfterSave")}</p>}
       {initial.chatRoute === false && <small>{t("fmTeam.missingChatRoute")}</small>}
-      <details><summary>{t("fmTeam.qaEndpoint")}</summary><div className="mt-2 grid grid-cols-2 gap-3">
+      <details><summary>{t("fmTeam.qaSettings")}{initial.qaSetup?.state && " · " + t("fmTeam.qa_" + initial.qaSetup.state)}</summary>
+        {initial.qaSetup?.entries && <small>{initial.qaSetup.entries.join(" · ")}</small>}
+        {initial.qaSetup?.inspection && <small role="status">{t("fmTeam.qa_" + initial.qaSetup.inspection)}</small>}
+        <div className="mt-2 grid grid-cols-2 gap-3">
         <label>{t("fmTeam.qaPort")}<Input type="number" min={1} max={65535} value={project.qaPort ?? ""}
           onChange={e => setProject({ ...project, qaPort: e.target.value ? Number(e.target.value) : null })} /></label>
         <label>{t("fmTeam.qaPath")}<Input value={project.qaPath || ""} placeholder="/"
-          onChange={e => setProject({ ...project, qaPath: e.target.value })} /></label></div></details>
+          onChange={e => setProject({ ...project, qaPath: e.target.value })} /></label>
+        {initial.qaSetup?.state !== "repository" && <>
+          {(["file", "service", "healthPath"] as const).map(key =>
+            <label key={key}>{t("fmTeam.qaBuild_" + key)}<Input value={project.qaBuild?.[key] || ""}
+              placeholder={key === "healthPath" ? "/" : initial.qaSetup?.plan?.[key]}
+              onChange={e => setProject({...project, qaBuild: {...project.qaBuild, [key]: e.target.value}})} /></label>)}
+          <label>{t("fmTeam.qaBuild_containerPort")}<Input type="number" min={1} max={65535}
+            placeholder={String(initial.qaSetup?.plan?.containerPort || "")} value={project.qaBuild?.containerPort ?? ""}
+            onChange={e => setProject({...project, qaBuild: {...project.qaBuild, containerPort: e.target.value ? Number(e.target.value) : null}})} /></label>
+        </>}</div></details>
+      <details><summary>{t("fmTeam.releaseSettings")}{initial.releaseTarget?.name && " · " + initial.releaseTarget.name}</summary>
+        <div className="mt-2 grid grid-cols-2 gap-3">
+          {(["name", "host", "user", "directory", "compose", "branch", "url", "credentialRef"] as const).map(key =>
+            <label key={key}>{t("fmTeam.release_" + key)}<Input value={project.releaseTarget?.[key] || ""}
+              onChange={e => setProject({...project, releaseTarget: {...project.releaseTarget, [key]: e.target.value}})} /></label>)}
+        </div></details>
       {initial.provisioning && <div className="grid gap-1 text-sm" aria-live="polite">
         {initial.features.includes("read") && <span>{t("fmTeam.projectBrain")} · {t("fmTeam." + (
           initial.provisioning.brain === "ready" ? "active" : initial.provisioning.brain === "project_brain_conflict" ? "brainConflict" : "setupRetry"))}</span>}

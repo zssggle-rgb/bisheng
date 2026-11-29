@@ -31,6 +31,21 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("keeps managed QA inputs separate from a project's release target", async () => {
+  projects[0] = {...projects[0], qaSetup: {state: "needs_port"}, releaseTarget: {name: "Release A"}};
+  openPage("projects");
+  fireEvent.click(await screen.findByRole("button", {name: /Alpha/}));
+  fireEvent.click(screen.getByText(/fmTeam.qaSettings/));
+  fireEvent.change(screen.getByLabelText("fmTeam.qaBuild_containerPort"), {target: {value: "8080"}});
+  fireEvent.click(screen.getByText(/fmTeam.releaseSettings/));
+  fireEvent.change(screen.getByLabelText("fmTeam.release_host"), {target: {value: "release.example"}});
+  fireEvent.click(screen.getByRole("button", {name: "fmTeam.save"}));
+  await waitFor(() => expect(teamApi.save).toHaveBeenCalledWith(expect.objectContaining({
+    qaBuild: {containerPort: 8080}, releaseTarget: {name: "Release A", host: "release.example"}
+  })));
+  expect(teamApi.deployment).not.toHaveBeenCalled();
+});
+
 it("shows the published bot name until Feishu confirms the requested name", async () => {
   projects[0] = { ...projects[0], assistant: "alpha-bot", assistantName: "Original" };
   const naming = { appId: "cli_alpha", name: "Original", desired: "Alpha Assistant", status: "publish" as const };
