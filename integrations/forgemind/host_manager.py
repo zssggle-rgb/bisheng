@@ -561,7 +561,7 @@ print(json.dumps(result))
         if action == "host-disposal":
             return self.disposal(req)
         if action in ("project-directory", "project-save", "project-invite", "project-revoke-user", "project-assistant",
-                      "project-deployment", "project-deletion", "member-removal"):
+                      "project-deployment", "project-release", "project-deletion", "member-removal"):
             from project_console.administration import Administration
             from project_console.store import Problem as ProjectProblem
             admin = Administration(self.cfg, lambda: [row["name"] for row in self.workers()
@@ -569,6 +569,10 @@ print(json.dumps(result))
             try:
                 if action == "project-directory":
                     return admin.directory()
+                if action == "project-release":
+                    from project_console.publication import dispatch
+                    return dispatch(admin, req["project"], req["operation"], req["version"], req["actor"],
+                                    req.get("candidate", ""), req.get("pr", 0), req.get("confirmation", ""))
                 if action == "project-assistant":
                     from project_console.assistant_setup import AssistantSetup
                     return AssistantSetup(admin, self.cfg.get("assistant_setup", {})).inspect(

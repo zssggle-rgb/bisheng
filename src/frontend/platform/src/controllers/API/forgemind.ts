@@ -57,7 +57,9 @@ export type ManagedProject = {
   qaPort?: number | null; qaPath?: string;
   qaBuild?: {file?: string; service?: string; containerPort?: number | null; healthPath?: string};
   qaSetup?: {state?: string; inspection?: string; entries?: string[]; plan?: {file: string; containerPort: number; service?: string}};
-  releaseTarget?: Partial<Record<"name" | "host" | "user" | "directory" | "compose" | "url" | "credentialRef" | "branch", string>>;
+  releaseTarget?: Partial<Record<"name" | "host" | "user" | "directory" | "compose" | "url" | "credentialRef" | "branch" | "deploy" | "probe" | "service" | "port" | "containerPort" | "versionPath" | "landUrl", string>>;
+  releaseSetup?: {state: string; entries?: string[]};
+  releaseWorker?: string;
   guidance?: string;
   applicants?: { key: string; name: string; suffix: string }[];
   botQr?: string;
@@ -103,7 +105,12 @@ export const retirementApi = {
 export type Deployment = { phase?: "queued" | "running" | "failed" | "passed"; error?: string; finished?: number;
   receipt?: { candidate: string; observed: string | null; target: string; url: string; healthy: boolean; matches: boolean } };
 const projectsUrl = "/api/v1/forgemind/projects";
+export type ReleaseResult = {phase: string; target?: string; url?: string; worker?: string; candidate?: string;
+  pr?: number; observed?: string; credentialReady?: boolean; confirmation?: string; runs?: {id: number; state: string; stage: string}[]};
 export const teamApi = {
+  release: (p: ManagedProject, operation: "preview" | "authorize" | "status", pr = 0, candidate = "", confirmation = "") =>
+    unpack<ReleaseResult>(request.post(projectsUrl + "/" + encodeURIComponent(p.id) + "/release",
+      {operation, version: p.version, pr, candidate, confirmation})),
   deletion: (id: string) => unpack<ProjectDeletion>(request.get(projectsUrl + "/" + encodeURIComponent(id) + "/deletion")),
   deleteProject: (id: string, version: string) =>
     unpack<ProjectDeletion>(request.delete(projectsUrl + "/" + encodeURIComponent(id), { data: { version } })),
