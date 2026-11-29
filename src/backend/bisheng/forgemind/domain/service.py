@@ -58,6 +58,8 @@ def request_controller(action: str, **fields) -> dict:
     timeout = 120 if action in ("connect", "host-disposal", "member-removal", "host-retirement") else 45
     if action == "project-save" or (action == "project-deployment" and fields.get("operation") == "prepare"):
         timeout = 600
+    elif action == "project-release" and fields.get("operation") in ("prepare-access", "check-access"):
+        timeout = 120
     elif action == "project-assistant" and fields.get("operation") == "connect":
         timeout = 300
     try:

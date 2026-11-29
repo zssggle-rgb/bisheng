@@ -57,8 +57,8 @@ export type ManagedProject = {
   qaPort?: number | null; qaPath?: string;
   qaBuild?: {file?: string; service?: string; containerPort?: number | null; healthPath?: string};
   qaSetup?: {state?: string; inspection?: string; entries?: string[]; plan?: {file: string; containerPort: number; service?: string}};
-  releaseTarget?: Partial<Record<"name" | "host" | "user" | "directory" | "compose" | "url" | "credentialRef" | "branch" | "deploy" | "probe" | "service" | "port" | "containerPort" | "versionPath" | "landUrl", string>>;
-  releaseSetup?: {state: string; entries?: string[]};
+  releaseTarget?: Partial<Record<"name" | "host" | "user" | "directory" | "compose" | "url" | "credentialRef" | "branch" | "deploy" | "probe" | "service" | "port" | "containerPort" | "versionPath" | "landUrl" | "managedHost" | "hostPin" | "expected" | "identityMode" | "sshPort" | "originPath", string>>;
+  releaseSetup?: {state: string; entries?: string[]; repositoryFields?: string[]; selectWorker?: boolean};
   releaseWorker?: string;
   guidance?: string;
   applicants?: { key: string; name: string; suffix: string }[];
@@ -105,10 +105,11 @@ export const retirementApi = {
 export type Deployment = { phase?: "queued" | "running" | "failed" | "passed"; error?: string; finished?: number;
   receipt?: { candidate: string; observed: string | null; target: string; url: string; healthy: boolean; matches: boolean } };
 const projectsUrl = "/api/v1/forgemind/projects";
-export type ReleaseResult = {phase: string; target?: string; url?: string; worker?: string; candidate?: string;
+export type ReleaseResult = {phase: string; error?: string; target?: string; url?: string; worker?: string; candidate?: string;
+  keyState?: string; hostState?: string; sshState?: string; httpsState?: string; checkedAt?: number; publicKey?: string; fingerprint?: string;
   pr?: number; observed?: string; credentialReady?: boolean; confirmation?: string; runs?: {id: number; state: string; stage: string}[]};
 export const teamApi = {
-  release: (p: ManagedProject, operation: "preview" | "authorize" | "status", pr = 0, candidate = "", confirmation = "") =>
+  release: (p: ManagedProject, operation: "preview" | "authorize" | "status" | "check-access" | "prepare-access" | "access-status", pr = 0, candidate = "", confirmation = "") =>
     unpack<ReleaseResult>(request.post(projectsUrl + "/" + encodeURIComponent(p.id) + "/release",
       {operation, version: p.version, pr, candidate, confirmation})),
   deletion: (id: string) => unpack<ProjectDeletion>(request.get(projectsUrl + "/" + encodeURIComponent(id) + "/deletion")),
@@ -123,7 +124,7 @@ export const teamApi = {
   users: () => unpack<Member[]>(request.get("/api/v1/forgemind/members")),
   save: (p: ManagedProject) => unpack<{ id: string }>(request.put(projectsUrl + "/" + encodeURIComponent(p.id),
     { name: p.name, repository: p.repository, assistant: p.assistant, knowledgeRole: p.knowledgeRole, version: p.version,
-      qaPort: p.qaPort, qaPath: p.qaPath, qaBuild: p.qaBuild, releaseTarget: p.releaseTarget,
+      qaPort: p.qaPort, qaPath: p.qaPath, qaBuild: p.qaBuild, releaseTarget: p.releaseTarget, releaseWorker: p.releaseWorker || undefined,
       members: p.members.map(({ user, features, dev, test, legacy, recipient, confirm }) =>
         ({ user, features, dev, test, legacy, recipient, confirm })) })),
   invite: (project: string, user: number) => unpack<{ qr: string; until: number }>(

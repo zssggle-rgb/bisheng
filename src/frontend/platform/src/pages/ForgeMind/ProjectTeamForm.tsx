@@ -6,6 +6,7 @@ import { useSelectLabels } from "@/components/bs-comp/formFields/useSelectLabels
 import { ProjectAssistantName, ProjectAssistantSetup } from "./ProjectAssistantSetup";
 import { DeploymentCheck } from "./DeploymentCheck";
 import { ProjectRelease } from "./ProjectRelease";
+import { ReleaseAccess } from "./ReleaseAccess";
 import { teamApi, type Assignment, type Feature, type Host, type ManagedProject, type Member, type ProjectAssistant } from "@/controllers/API/forgemind";
 
 const features: Feature[] = ["delegate", "read"];
@@ -74,13 +75,17 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
   const [project, setProject] = useState<ManagedProject>(() => user && !initial.members.some(r => r.user === user)
     ? { ...initial, members: [...initial.members, newAssignment(user)] } : initial);
   const saving = useMutation(() => teamApi.save(project), { onSuccess: result => saved(result.id) });
-  const dirty = (["name", "repository", "features", "knowledgeRole", "qaPort", "qaPath", "qaBuild", "releaseTarget", "members"] as const)
+  const dirty = (["name", "repository", "features", "knowledgeRole", "qaPort", "qaPath", "qaBuild", "releaseTarget", "releaseWorker", "members"] as const)
     .some(field => JSON.stringify(initial[field]) !== JSON.stringify(project[field]));
   const memberName = (id: number) => {
     const account = users.find(person => person.user === id);
     return account ? account.name + " · " + account.account : String(id);
   };
   const rows = user ? project.members.filter(m => m.user === user) : project.members;
+  const executors = project.members.filter(m => m.features.includes("delegate") && m.dev).map(m => m.dev);
+  const target = project.releaseTarget || {};
+  const identityMode = target.identityMode || (target.credentialRef ? "existing" : "generate");
+  const setTarget = (fields: Partial<typeof target>) => setProject(p => ({...p, releaseTarget: {...p.releaseTarget, ...fields}}));
   const incomplete = rows.some(r => r.features.includes("delegate") && (!r.dev || !r.test) &&
     !initial.members.some(old => old.user === r.user && old.features.includes("delegate") && old.dev === r.dev && old.test === r.test));
   const sources = assistants.find(a => a.id === project.assistant)?.sources || {};
@@ -116,12 +121,34 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
         </>}</div></details>
       <details><summary>{t("fmTeam.releaseSettings")}{initial.releaseTarget?.name && " · " + initial.releaseTarget.name}</summary>
         <div className="mt-2 grid grid-cols-2 gap-3">
-          {(["name", "host", "user", "directory", "compose", "branch", "url", "landUrl", "credentialRef"] as const).map(key =>
-            <label key={key}>{t("fmTeam.release_" + key)}<Input value={project.releaseTarget?.[key] || ""}
+          <Picker label={t("fmTeam.executor")} value={project.releaseWorker || (!initial.releaseSetup?.selectWorker && executors.length === 1 ? executors[0] : "")}
+            choices={executors.map(value => ({value, label: value}))} change={releaseWorker => setProject({...project, releaseWorker})} />
+          <Picker label={t("fmTeam.registeredTarget")} value={target.managedHost || "_external"}
+            choices={[{value: "_external", label: t("fmTeam.externalHost")}, ...hosts.filter(h => h.title || h.name === target.managedHost).map(h => ({value:h.name, label:h.name}))]}
+            change={v => setTarget({managedHost: v === "_external" ? "" : v, host: "", sshPort: "", user: "", hostPin: ""})}/>
+          {!target.managedHost && <label>{t("fmTeam.sshPort")}<Input type="number" min={1} max={65535} placeholder="22"
+            value={target.sshPort || ""} onChange={e => setTarget({sshPort:e.target.value})}/></label>}
+          {(["name", "host", "user", "directory", "compose", "branch", "url", "landUrl", "expected"] as const).filter(key => key !== "host" || !target.managedHost).map(key =>
+            <label key={key}>{t("fmTeam.release_" + key)}{initial.releaseSetup?.repositoryFields?.includes(key) &&
+              target[key] === initial.releaseTarget?.[key] && " · GitHub"}<Input value={project.releaseTarget?.[key] || ""}
               onChange={e => setProject({...project, releaseTarget: {...project.releaseTarget, [key]: e.target.value}})} /></label>)}
+          <Picker label={t("fmTeam.deployIdentity")} value={identityMode}
+            choices={["generate", "existing"].map(value => ({value, label:t("fmTeam.identity_" + value)}))}
+            change={mode => setTarget({identityMode: mode, credentialRef: ""})}/>
+          {identityMode === "existing" && <label>{t("fmTeam.release_credentialRef")}<Input value={target.credentialRef || ""}
+            onChange={e => setTarget({credentialRef:e.target.value})}/></label>}
+          {!target.managedHost && <label>{t("fmTeam.hostPin")}<Input value={target.hostPin || ""}
+            placeholder="SHA256:…" onChange={e => setTarget({hostPin:e.target.value})}/></label>}
         </div>
+        {initial.releaseWorker && (initial.releaseWorker !== project.releaseWorker || initial.releaseTarget?.host !== target.host ||
+          initial.releaseTarget?.managedHost !== target.managedHost || initial.releaseTarget?.user !== target.user) &&
+          <p role="status">{t("fmTeam.oldAccess")}</p>}
+        {initial.version && initial.releaseWorker && initial.releaseTarget?.host &&
+          <ReleaseAccess key={initial.version} project={initial} dirty={dirty}/>}
+        {Object.values(target).some(Boolean) && <Button type="button" variant="text" onClick={() =>
+          setProject(p => ({...p, releaseTarget: {}, releaseWorker: ""}))}>{t("fmTeam.clearReleaseTarget")}</Button>}
         <details><summary>{t("fmTeam.releaseHooks")}</summary><div className="grid grid-cols-2 gap-3">
-          {(["deploy", "probe", "versionPath", "service", "port", "containerPort"] as const).map(key =>
+          {(["deploy", "probe", "versionPath", "service", "port", "containerPort", "originPath"] as const).map(key =>
             <label key={key}>{t("fmTeam.release_" + key)}<Input value={project.releaseTarget?.[key] || ""}
               onChange={e => setProject({...project, releaseTarget: {...project.releaseTarget, [key]: e.target.value}})} /></label>)}
         </div></details>
