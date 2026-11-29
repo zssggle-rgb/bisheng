@@ -58,7 +58,7 @@ export type ManagedProject = {
   qaBuild?: {file?: string; service?: string; containerPort?: number | null; healthPath?: string};
   qaSetup?: {state?: string; inspection?: string; entries?: string[]; plan?: {file: string; containerPort: number; service?: string}};
   releaseTarget?: Partial<Record<"name" | "host" | "user" | "directory" | "compose" | "url" | "credentialRef" | "branch" | "deploy" | "probe" | "service" | "port" | "containerPort" | "versionPath" | "landUrl" | "managedHost" | "hostPin" | "expected" | "identityMode" | "sshPort" | "originPath", string>>;
-  releaseSetup?: {state: string; entries?: string[]; repositoryFields?: string[]};
+  releaseSetup?: {state: string; entries?: string[]; repositoryFields?: string[]; selectWorker?: boolean};
   releaseWorker?: string;
   guidance?: string;
   applicants?: { key: string; name: string; suffix: string }[];

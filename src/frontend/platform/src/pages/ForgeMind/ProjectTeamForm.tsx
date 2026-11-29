@@ -121,7 +121,7 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
         </>}</div></details>
       <details><summary>{t("fmTeam.releaseSettings")}{initial.releaseTarget?.name && " · " + initial.releaseTarget.name}</summary>
         <div className="mt-2 grid grid-cols-2 gap-3">
-          <Picker label={t("fmTeam.executor")} value={project.releaseWorker || (executors.length === 1 ? executors[0] : "")}
+          <Picker label={t("fmTeam.executor")} value={project.releaseWorker || (!initial.releaseSetup?.selectWorker && executors.length === 1 ? executors[0] : "")}
             choices={executors.map(value => ({value, label: value}))} change={releaseWorker => setProject({...project, releaseWorker})} />
           <Picker label={t("fmTeam.registeredTarget")} value={target.managedHost || "_external"}
             choices={[{value: "_external", label: t("fmTeam.externalHost")}, ...hosts.filter(h => h.title || h.name === target.managedHost).map(h => ({value:h.name, label:h.name}))]}
