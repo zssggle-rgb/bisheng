@@ -23,7 +23,7 @@ export function ReleaseAccess({project, dirty}: {project: ManagedProject; dirty:
     finally { setBusy(false); }
   };
   return <div className="my-3 grid gap-2" aria-live="polite">
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <Button type="button" variant="outlined" disabled={dirty || busy} onClick={() => check("prepare-access")}>{t("fmTeam.prepareAccess")}</Button>
       <Button type="button" variant="outlined" disabled={dirty || busy} onClick={() => check("check-access")}>{t("fmTeam.checkAccess")}</Button>
     </div>

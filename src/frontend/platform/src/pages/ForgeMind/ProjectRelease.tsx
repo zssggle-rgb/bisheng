@@ -28,7 +28,7 @@ export function ProjectRelease({project, dirty}: {project: ManagedProject; dirty
       {project.releaseSetup?.entries?.filter(Boolean).map(p => <code key={p} className="ml-2">{p}</code>)}</div>
     {project.releaseWorker && ["managed", "repository"].includes(state) && <>
       <label>{t("fmTeam.releaseRef")}<Input value={ref} onChange={e => { setRef(e.target.value.trim()); setResult(undefined); }} /></label>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outlined" disabled={dirty || busy || !/^(?:[a-f0-9]{40}|#[1-9]\d{0,9})$/.test(ref)}
           onClick={() => request("preview")}>{t("fmTeam.releasePreview")}</Button>
         {result?.phase === "preview" && result.credentialReady && <Button type="button" disabled={dirty || busy}

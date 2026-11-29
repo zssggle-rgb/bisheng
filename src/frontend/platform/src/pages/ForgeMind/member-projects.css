@@ -1,0 +1,35 @@
+.fm-member-projects {
+  container-type: inline-size;
+}
+
+.fm-member-columns {
+  display: grid;
+  align-items: start;
+  column-gap: 1rem;
+  padding: 1.25rem;
+}
+
+.fm-member-record {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "project edit" "access access" "machines machines" "binding binding";
+  row-gap: 1.25rem;
+}
+
+.fm-member-project { grid-area: project; }
+.fm-member-access { grid-area: access; }
+.fm-member-machines { grid-area: machines; }
+.fm-member-binding { grid-area: binding; }
+.fm-member-edit { grid-area: edit; justify-self: end; }
+.fm-member-labels { display: none; }
+.fm-member-mobile-label { display: block; margin-bottom: .375rem; font-size: .75rem; color: hsl(var(--muted-foreground)); }
+
+@container (min-width: 50rem) {
+  .fm-member-columns {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, .92fr) minmax(0, 1.8fr) minmax(0, .74fr) 4rem;
+    grid-template-areas: "project access machines binding edit";
+  }
+  .fm-member-labels { display: grid; padding-block: .75rem; }
+  .fm-member-labels > :last-child { text-align: end; }
+  .fm-member-edit { margin-block: -.375rem; }
+  .fm-member-mobile-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
