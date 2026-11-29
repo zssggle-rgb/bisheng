@@ -160,6 +160,13 @@ class QABuild(BaseModel):
 
 
 class ReleaseTarget(BaseModel):
+    landUrl: str = Field(default="", max_length=256)
+    deploy: str = Field(default="", max_length=256)
+    probe: str = Field(default="", max_length=256)
+    service: str = Field(default="", max_length=64)
+    port: str = Field(default="", pattern=r"^\d{0,5}$")
+    containerPort: str = Field(default="", pattern=r"^\d{0,5}$")
+    versionPath: str = Field(default="", max_length=256)
     name: str = Field(default="", max_length=80)
     host: str = Field(default="", max_length=256)
     user: str = Field(default="", max_length=64)
@@ -277,6 +284,19 @@ async def member_deployment(project: str, user_id: int, change: DeploymentAction
     if user_id not in await tenant_accounts(get_current_tenant_id()):
         raise UnAuthorizedError.http_exception()
     return await run_in_threadpool(call, "project-deployment", project=project, user=user_id, **change.model_dump())
+
+
+class ReleaseAction(BaseModel):
+    operation: Literal["preview", "authorize", "status"]
+    version: str = Field(pattern=r"^[0-9a-f]{64}$")
+    candidate: str = Field(default="", pattern=r"^(?:[0-9a-f]{40})?$")
+    pr: int = Field(default=0, ge=0, le=9999999999)
+    confirmation: str = Field(default="", pattern=r"^(?:[0-9a-f]{64})?$")
+
+
+@teams.post("/projects/{project}/release")
+async def project_release(project: str, change: ReleaseAction, user: UserPayload = Depends(UserPayload.get_login_user)):
+    return await run_in_threadpool(call, "project-release", project=project, actor=user.user_id, **change.model_dump())
 
 
 router.include_router(teams)

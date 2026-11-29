@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useSelectLabels } from "@/components/bs-comp/formFields/useSelectLabels";
 import { ProjectAssistantName, ProjectAssistantSetup } from "./ProjectAssistantSetup";
 import { DeploymentCheck } from "./DeploymentCheck";
+import { ProjectRelease } from "./ProjectRelease";
 import { teamApi, type Assignment, type Feature, type Host, type ManagedProject, type Member, type ProjectAssistant } from "@/controllers/API/forgemind";
 
 const features: Feature[] = ["delegate", "read"];
@@ -115,10 +116,17 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
         </>}</div></details>
       <details><summary>{t("fmTeam.releaseSettings")}{initial.releaseTarget?.name && " · " + initial.releaseTarget.name}</summary>
         <div className="mt-2 grid grid-cols-2 gap-3">
-          {(["name", "host", "user", "directory", "compose", "branch", "url", "credentialRef"] as const).map(key =>
+          {(["name", "host", "user", "directory", "compose", "branch", "url", "landUrl", "credentialRef"] as const).map(key =>
+            <label key={key}>{t("fmTeam.release_" + key)}<Input value={project.releaseTarget?.[key] || ""}
+              onChange={e => setProject({...project, releaseTarget: {...project.releaseTarget, [key]: e.target.value}})} /></label>)}
+        </div>
+        <details><summary>{t("fmTeam.releaseHooks")}</summary><div className="grid grid-cols-2 gap-3">
+          {(["deploy", "probe", "versionPath", "service", "port", "containerPort"] as const).map(key =>
             <label key={key}>{t("fmTeam.release_" + key)}<Input value={project.releaseTarget?.[key] || ""}
               onChange={e => setProject({...project, releaseTarget: {...project.releaseTarget, [key]: e.target.value}})} /></label>)}
         </div></details>
+        {initial.releaseSetup && <ProjectRelease key={initial.id + initial.version} project={initial} dirty={dirty} />}
+      </details>
       {initial.provisioning && <div className="grid gap-1 text-sm" aria-live="polite">
         {initial.features.includes("read") && <span>{t("fmTeam.projectBrain")} · {t("fmTeam." + (
           initial.provisioning.brain === "ready" ? "active" : initial.provisioning.brain === "project_brain_conflict" ? "brainConflict" : "setupRetry"))}</span>}

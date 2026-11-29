@@ -9,7 +9,7 @@ vi.mock("@/controllers/API/forgemind", () => ({
   hostApi: { list: vi.fn(), summaries: vi.fn() },
   retirementApi: { preview: vi.fn(), confirm: vi.fn() },
   teamApi: { users: vi.fn(), directory: vi.fn(), save: vi.fn(), invite: vi.fn(), assistant: vi.fn(), deployment: vi.fn(),
-    deletion: vi.fn(), deleteProject: vi.fn() },
+    deletion: vi.fn(), deleteProject: vi.fn(), release: vi.fn() },
   useHostAccess: () => ({ access: { isSuccess: true, data: true }, scope: "test" }),
 }));
 const project = (id: string): ManagedProject => ({ id, name: id, version: id + "-v1", assistant: "",
@@ -30,6 +30,21 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
+
+it("confirms the exact PR and SHA returned by the release preview", async () => {
+  projects[0] = {...projects[0], releaseSetup: {state: "repository"}, releaseWorker: "dev-1"};
+  const preview = {phase: "preview", pr: 17, candidate: "a".repeat(40), confirmation: "b".repeat(64),
+    credentialReady: true, target: "Production A"};
+  vi.mocked(teamApi.release).mockResolvedValueOnce(preview).mockResolvedValueOnce({phase: "submitted"});
+  openPage("projects");
+  fireEvent.click(await screen.findByRole("button", {name: /Alpha/}));
+  fireEvent.click(screen.getByText(/fmTeam.releaseSettings/));
+  fireEvent.change(screen.getByLabelText("fmTeam.releaseRef"), {target: {value: "#17"}});
+  expect(teamApi.release).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", {name: "fmTeam.releasePreview"}));
+  fireEvent.click(await screen.findByRole("button", {name: "fmTeam.releaseConfirm"}));
+  expect(teamApi.release).toHaveBeenLastCalledWith(projects[0], "authorize", 17, preview.candidate, preview.confirmation);
+});
 
 it("keeps managed QA inputs separate from a project's release target", async () => {
   projects[0] = {...projects[0], qaSetup: {state: "needs_port"}, releaseTarget: {name: "Release A"}};
