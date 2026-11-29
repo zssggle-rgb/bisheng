@@ -39,6 +39,14 @@ class HostManagerTest(unittest.TestCase):
                 "domstate": "running", "domblkinfo": "Capacity: 51539607552",
                 "net-dhcp-leases": "lease mac ipv4 192.0.2.78/24", "desc": ""}[command]
 
+    def test_enroll_uses_the_site_node_in_a_noninteractive_session(self):
+        self.m.cfg.update(connect_script="connect.py", hub_address="hub.example", enroll_cli="/site/bin/cli.ts",
+                          status_cli=["/runtime/bin/node", "/site/bin/cli.ts"])
+        with patch.dict("os.environ", {"PATH": "/usr/bin"}), patch("host_manager.run") as execute:
+            self.m.enroll("qa", "/project/ssh_config")
+        self.assertEqual(execute.call_args.kwargs["env"]["PATH"], "/runtime/bin:/usr/bin")
+        self.assertEqual(execute.call_args.args[0][-2:], ["--cli", "/site/bin/cli.ts"])
+
     def test_source_filter_left_join_and_native_status(self):
         with patch("host_manager.run", return_value='{"agents":[{"worker":"build-a","online":true}]}'):
             a, b = self.m.dispatch({"action":"list"})
