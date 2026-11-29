@@ -1,7 +1,8 @@
-import { Button, Input, Select } from "@bisheng/ui";
+import { Button, Input, Select, Tabs } from "@bisheng/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSearchParams } from "react-router-dom";
 import { useSelectLabels } from "@/components/bs-comp/formFields/useSelectLabels";
 import { ProjectAssistantName, ProjectAssistantSetup } from "./ProjectAssistantSetup";
 import { DeploymentCheck } from "./DeploymentCheck";
@@ -75,6 +76,7 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
   const [project, setProject] = useState<ManagedProject>(() => user && !initial.members.some(r => r.user === user)
     ? { ...initial, members: [...initial.members, newAssignment(user)] } : initial);
   const saving = useMutation(() => teamApi.save(project), { onSuccess: result => saved(result.id) });
+  const [params, setParams] = useSearchParams();
   const dirty = (["name", "repository", "features", "knowledgeRole", "qaPort", "qaPath", "qaBuild", "releaseTarget", "releaseWorker", "members"] as const)
     .some(field => JSON.stringify(initial[field]) !== JSON.stringify(project[field]));
   const memberName = (id: number) => {
@@ -91,21 +93,24 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
   const sources = assistants.find(a => a.id === project.assistant)?.sources || {};
   const changeRow = (id: number, changes: Partial<Assignment>) => setProject(previous => ({ ...previous,
     members: previous.members.map(row => row.user === id ? { ...row, ...changes } : row) }));
-  return <div className="flex flex-1 flex-col gap-5 py-4 text-sm">
-    {!user && <>
+  const identity = <div className="grid gap-4 sm:grid-cols-2">
       <label className="grid gap-1.5">{t("fmTeam.projectName")}<Input value={project.name}
         maxLength={80} onChange={e => setProject({ ...project, name: e.target.value })} /></label>
       <label className="grid gap-1.5">{t("fmTeam.repo")}<Input value={project.repository}
         placeholder="https://github.com/owner/repository" onChange={e => setProject({ ...project, repository: e.target.value })} /></label>
+    </div>;
+  const assistant = <>
       {initial.assistant ? <ProjectAssistantName project={initial} disabled={dirty || saving.isLoading}
         refreshed={() => saved(initial.id)} /> :
         initial.version ? <ProjectAssistantSetup project={initial.id} disabled={dirty || saving.isLoading}
           connected={() => saved(initial.id)} /> : <p>{t("fmTeam.assistantAfterSave")}</p>}
       {initial.chatRoute === false && <small>{t("fmTeam.missingChatRoute")}</small>}
-      <details><summary>{t("fmTeam.qaSettings")}{initial.qaSetup?.state && " · " + t("fmTeam.qa_" + initial.qaSetup.state)}</summary>
+    </>;
+  const qa = <>
+        {initial.qaSetup?.state && <strong>{t("fmTeam.qa_" + initial.qaSetup.state)}</strong>}
         {initial.qaSetup?.entries && <small>{initial.qaSetup.entries.join(" · ")}</small>}
         {initial.qaSetup?.inspection && <small role="status">{t("fmTeam.qa_" + initial.qaSetup.inspection)}</small>}
-        <div className="mt-2 grid grid-cols-2 gap-3">
+        <div className="grid gap-4 sm:grid-cols-2 [&>label]:grid [&>label]:gap-1.5">
         <label>{t("fmTeam.qaPort")}<Input type="number" min={1} max={65535} value={project.qaPort ?? ""}
           onChange={e => setProject({ ...project, qaPort: e.target.value ? Number(e.target.value) : null })} /></label>
         <label>{t("fmTeam.qaPath")}<Input value={project.qaPath || ""} placeholder="/"
@@ -118,9 +123,10 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
           <label>{t("fmTeam.qaBuild_containerPort")}<Input type="number" min={1} max={65535}
             placeholder={String(initial.qaSetup?.plan?.containerPort || "")} value={project.qaBuild?.containerPort ?? ""}
             onChange={e => setProject({...project, qaBuild: {...project.qaBuild, containerPort: e.target.value ? Number(e.target.value) : null}})} /></label>
-        </>}</div></details>
-      <details><summary>{t("fmTeam.releaseSettings")}{initial.releaseTarget?.name && " · " + initial.releaseTarget.name}</summary>
-        <div className="mt-2 grid grid-cols-2 gap-3">
+        </>}</div>
+    </>;
+  const release = <>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0 [&>label]:grid [&>label]:content-start [&>label]:gap-1.5">
           <Picker label={t("fmTeam.executor")} value={project.releaseWorker || (!initial.releaseSetup?.selectWorker && executors.length === 1 ? executors[0] : "")}
             choices={executors.map(value => ({value, label: value}))} change={releaseWorker => setProject({...project, releaseWorker})} />
           <Picker label={t("fmTeam.registeredTarget")} value={target.managedHost || "_external"}
@@ -147,13 +153,14 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
           <ReleaseAccess key={initial.version} project={initial} dirty={dirty}/>}
         {Object.values(target).some(Boolean) && <Button type="button" variant="text" onClick={() =>
           setProject(p => ({...p, releaseTarget: {}, releaseWorker: ""}))}>{t("fmTeam.clearReleaseTarget")}</Button>}
-        <details><summary>{t("fmTeam.releaseHooks")}</summary><div className="grid grid-cols-2 gap-3">
+        <details><summary>{t("fmTeam.releaseHooks")}</summary><div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {(["deploy", "probe", "versionPath", "service", "port", "containerPort", "originPath"] as const).map(key =>
             <label key={key}>{t("fmTeam.release_" + key)}<Input value={project.releaseTarget?.[key] || ""}
               onChange={e => setProject({...project, releaseTarget: {...project.releaseTarget, [key]: e.target.value}})} /></label>)}
         </div></details>
         {initial.releaseSetup && <ProjectRelease key={initial.id + initial.version} project={initial} dirty={dirty} />}
-      </details>
+    </>;
+  const provision = <>
       {initial.provisioning && <div className="grid gap-1 text-sm" aria-live="polite">
         {initial.features.includes("read") && <span>{t("fmTeam.projectBrain")} · {t("fmTeam." + (
           initial.provisioning.brain === "ready" ? "active" : initial.provisioning.brain === "project_brain_conflict" ? "brainConflict" : "setupRetry"))}</span>}
@@ -171,21 +178,23 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
         <Picker label={t("fmTeam.source")} value={project.knowledgeRole || ""} choices={Object.entries(sources)
           .map(([value, label]) => ({ value, label }))} change={knowledgeRole => setProject({ ...project, knowledgeRole })} /> :
         <small>{t("fmTeam.defaultSource")}</small>)}
-      <Picker label={t("fmTeam.addMember")} searchable value="" choices={users.filter(u => !project.members.some(row => row.user === u.user))
+    </>;
+  const assignments = <>
+      {!user && <Picker label={t("fmTeam.addMember")} searchable value="" choices={users.filter(u => !project.members.some(row => row.user === u.user))
         .map(u => ({ value: String(u.user), label: memberName(u.user) }))}
-        change={id => setProject({ ...project, members: [...project.members, newAssignment(Number(id))] })} />
-    </>}
-    {rows.map(row => <section key={row.user} className="grid gap-3 border-t border-border pt-4">
+        change={id => setProject({ ...project, members: [...project.members, newAssignment(Number(id))] })} />}
+    {rows.map(row => <section key={row.user} className="grid gap-3 rounded-md border border-border p-4">
       <div className="flex items-center justify-between"><strong>{user ? project.name : memberName(row.user)}</strong>
         {(!user || initial.members.some(m => m.user === user)) && <Button variant="text" disabled={saving.isLoading}
           onClick={() => setProject({ ...project, members: project.members.filter(m => m.user !== row.user) })}>
           {t("fmTeam.remove")}</Button>}</div>
       <AssignmentFields row={row} project={project} hosts={hosts} update={changes => changeRow(row.user, changes)} />
-      {initial.provisioning && initial.members.some(r => r.user === row.user) && row.features.includes("delegate") && row.dev && row.test &&
+      {user && initial.provisioning && initial.members.some(r => r.user === row.user) && row.features.includes("delegate") && row.dev && row.test &&
         <DeploymentCheck project={initial} row={initial.members.find(r => r.user === row.user)!} disabled={dirty || saving.isLoading}
           reload={() => saved(initial.id)} />}
     </section>)}
-    {initial.assistant && !user && <section className="grid gap-2 border-t border-border pt-4">
+    </>;
+  const join = initial.assistant && <section className="grid gap-2 border-t border-border pt-4">
       <strong>{initial.assistantName} · {t("fmTeam.botQr")}</strong>
       {initial.botQr && <div className="grid justify-items-start gap-2">
         <img width={200} height={200} alt={t("fmTeam.botQr")} src={initial.botQr} />
@@ -205,11 +214,28 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
               ? { ...r, confirm: a.key } : r.confirm === a.key ? { ...r, confirm: "" } : r) }))} />;
         })}
       </fieldset>}
-    </section>}
+    </section>;
+  const sections = [
+    { key: "overview", label: t("fmTeam.overview"), children: <>{identity}{provision}</> },
+    { key: "members", label: t("fmTeam.projectMembers"), children: assignments },
+    { key: "assistant", label: t("fmTeam.assistant"), children: <>{assistant}{join}</> },
+    { key: "qa", label: t("fmTeam.qaSettings"), children: <>{qa}
+      {initial.provisioning && rows.filter(row => row.features.includes("delegate") && row.dev && row.test &&
+        initial.members.some(m => m.user === row.user)).map(row => <section key={row.user} className="rounded-md border border-border p-4">
+          <h2 className="mb-2 text-sm font-semibold">{memberName(row.user)}</h2>
+          <DeploymentCheck project={initial} row={initial.members.find(m => m.user === row.user)!}
+            disabled={dirty || saving.isLoading} reload={() => saved(initial.id)} /></section>)}</> },
+    { key: "release", label: t("fmTeam.releaseSettings"), children: release },
+  ];
+  const activeTab = sections.find(s => s.key === params.get("tab"))?.key || "overview";
+  return <div className="flex min-w-0 flex-col gap-4 text-sm">
+    {user ? assignments : <Tabs activeKey={activeTab}
+      onChange={tab => setParams(previous => { const next = new URLSearchParams(previous); next.set("tab", tab); return next; }, { replace: true })}
+      items={sections.map(s => ({ ...s, children: <div className="my-4 grid min-w-0 gap-5 rounded-md border border-border p-4 sm:p-6">{s.children}</div> }))} />}
     {incomplete && <p role="status">{t("fmTeam.workers_required")}</p>}
     {saving.isError && <p role="alert">{t("fmTeam." + (saving.error as Error)?.message, { defaultValue: t("fmTeam.operationFailed") })}</p>}
     {user && !rows.length && <p role="status">{t("fmTeam.removeOnSave", { project: project.name })}</p>}
-    <div className="mt-auto flex justify-end gap-2">{remove && <Button color="danger" variant="text" className="mr-auto"
+    <div className={user ? "flex justify-end gap-2" : "sticky bottom-0 z-10 flex justify-end gap-2 border-t border-border bg-background-main-content py-3"}>{remove && <Button color="danger" variant="text" className="mr-auto"
       disabled={dirty || saving.isLoading} onClick={remove}>{t("fmTeam.deleteProject")}</Button>}
       {cancel && <Button variant="outlined" disabled={saving.isLoading}
       onClick={cancel}>{t("cancel")}</Button>}<Button color="primary" disabled={!project.id || !project.name.trim() || saving.isLoading || incomplete || (!!user && !dirty)}

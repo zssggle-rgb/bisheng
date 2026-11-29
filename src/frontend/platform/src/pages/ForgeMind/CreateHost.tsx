@@ -78,7 +78,7 @@ export function CreateHost({ scope, refresh, close }: Props) {
   </section>;
   if (opts.isLoading) return <p role="status">{t("hosts.loading")}</p>;
   if (opts.isError || !options) return <Failure retry={() => void opts.refetch()} />;
-  return <form className="flex flex-1 flex-col gap-5 py-4" onSubmit={e => {
+  return <form className="grid w-full max-w-4xl gap-5 rounded-md border border-border p-4 sm:grid-cols-2 sm:p-6" onSubmit={e => {
     e.preventDefault();
     if (!validName || !validIp || !image || create.isLoading) return;
     // Retain the request identity across ambiguous transport failures and remounts.
@@ -90,23 +90,23 @@ export function CreateHost({ scope, refresh, close }: Props) {
     create.mutate({ ...payload, request_id: rid });
   }}>
     <label className="grid gap-2">{t("hosts.name")}<Input required value={name} maxLength={62} onChange={e => setName(e.target.value)} placeholder="dev-03" /></label>
-    {name && !validName && <small>{t("hosts.nameHint")}</small>}
     <div className="grid gap-2"><label id="fm-image-label">{t("hosts.image")}</label>
       <Select aria-labelledby="fm-image-label" value={image?.id ?? null}
         options={options.images.map(i => ({ label: i.label, value: i.id }))}
         onChange={v => { setChosen(String(v)); const opt = options.images.find(i => i.id === v); if (opt && +disk < opt.minimum) setDisk(String(opt.minimum)); }} />
       {!image && <small>{t("hosts.noImage")}</small>}</div>
-    <label className="grid gap-2">{t("hosts.optionalUserIp")}<Input value={ip} onChange={e => setIp(e.target.value.trim())} placeholder={t("hosts.ipHint")} /></label>
-    <p className="-mt-3 text-xs text-text-2">{t("hosts.networks")} · {options.networks.join(", ") || t("hosts.unconfigured")}</p>
-    {ip && !validIp && <p role="status" className="-mt-2 text-sm text-text-2">{t("hosts.invalid_address")}</p>}
-    <div className="grid grid-cols-3 gap-3">
+    {name && !validName && <small className="sm:col-span-2">{t("hosts.nameHint")}</small>}
+    <div className="grid gap-2 sm:col-span-2"><label className="grid gap-2">{t("hosts.optionalUserIp")}<Input value={ip} onChange={e => setIp(e.target.value.trim())} placeholder={t("hosts.ipHint")} /></label>
+    <p className="text-xs text-text-2">{t("hosts.networks")} · {options.networks.join(", ") || t("hosts.unconfigured")}</p>
+    {ip && !validIp && <p role="status" className="text-sm text-text-2">{t("hosts.invalid_address")}</p>}</div>
+    <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
       {([{ label: "cpu", value: cpus, set: setCpus, min: 1, max: 128 }, { label: "memoryGib", value: memory, set: setMemory, min: 1, max: 512 },
         { label: "diskGib", value: disk, set: setDisk, min: image?.minimum ?? 1, max: 4096 }]).map(f =>
         <label key={f.label} className="grid gap-2">{t("hosts." + f.label)}<Input type="number" required min={f.min} max={f.max} step={1}
           value={f.value} onChange={e => f.set(e.target.value)} /></label>)}
     </div>
     {create.isError && <p role="alert">{errorText((create.error as Error)?.message)}</p>}
-    <div className="mt-auto flex justify-end gap-2 pt-6"><Button type="button" variant="outlined" onClick={close}>{t("hosts.cancel")}</Button>
+    <div className="flex justify-end gap-2 border-t border-border pt-4 sm:col-span-2"><Button type="button" variant="outlined" onClick={close}>{t("hosts.cancel")}</Button>
       <Button type="submit" color="primary" disabled={create.isLoading || !image || !validIp || !validName}>{t("hosts.create")}</Button></div>
   </form>;
 }

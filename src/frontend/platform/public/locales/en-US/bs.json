@@ -1,5 +1,9 @@
 {
   "fmTeam": {
+    "backDirectory": "Back to list",
+    "overview": "Overview",
+    "projectMembers": "Project members",
+    "recordMissing": "This record does not exist or has been removed.",
     "sshPort": "SSH port",
     "release_originPath": "Origin health path",
     "access_origin_unverified": "Check the service port and health path on the origin",

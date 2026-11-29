@@ -1,5 +1,9 @@
 {
   "fmTeam": {
+    "backDirectory": "一覧に戻る",
+    "overview": "基本情報",
+    "projectMembers": "プロジェクトメンバー",
+    "recordMissing": "この項目は存在しないか、削除されました。",
     "sshPort": "SSH ポート",
     "release_originPath": "オリジンの確認パス",
     "access_origin_unverified": "オリジンのサービスポートとパスを確認してください",

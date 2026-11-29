@@ -22,7 +22,7 @@ export function MemberProjects({ member, projects, hosts, reload }: {
     users={[member]} hosts={availableHosts(hosts, projects, editing.id)} assistants={[]}
     cancel={() => setEditing(null)} saved={async () => { await reload(); setEditing(null); }} />;
   return <div className="grid gap-4 text-sm">
-    <p className="text-text-2">{t("fmTeam.account")} · {member.account}</p>
+    <div className="grid items-start gap-4 lg:grid-cols-2">
     {assignments.map(({ project, row }) => <section key={project.id} aria-label={project.name}
       className="rounded-lg border border-border p-4">
       <header className="mb-3 flex items-center justify-between gap-3">
@@ -43,7 +43,7 @@ export function MemberProjects({ member, projects, hosts, reload }: {
       </dl>
       {row.error && <p role="status" className="mt-2">{t("fmTeam." + row.error, { app: row.githubApp, repository: project.repository, defaultValue: t("fmTeam.pending") })}</p>}
       {!project.deletion && editing?.id === project.id && editor}
-    </section>)}
+    </section>)}</div>
     {!assignments.length && !editing && <p className="text-text-2">{t("fmTeam.noMembership")}</p>}
     {editing && !assignments.some(a => a.project.id === editing.id) && editor}
     {!editing && available.length > 0 && (!assignments.length || adding

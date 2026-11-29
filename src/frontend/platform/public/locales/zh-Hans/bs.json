@@ -1,5 +1,9 @@
 {
   "fmTeam": {
+    "backDirectory": "返回列表",
+    "overview": "基本信息",
+    "projectMembers": "项目成员",
+    "recordMissing": "此记录不存在或已移除",
     "sshPort": "SSH 端口",
     "release_originPath": "源站预检路径",
     "access_origin_unverified": "请核对上线机上的服务端口和源站预检路径",
