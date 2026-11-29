@@ -31,6 +31,18 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+it("checks the saved release target without submitting a candidate or authorizing a release", async () => {
+  projects[0] = {...projects[0], releaseWorker: "dev-1", releaseTarget: {host:"release.example"}};
+  vi.mocked(teamApi.release).mockResolvedValue({phase:"connection", sshState:"ready", httpsState:"mismatch"});
+  openPage("projects");
+  fireEvent.click(await screen.findByRole("button", {name:/Alpha/}));
+  fireEvent.click(screen.getByText(/fmTeam.releaseSettings/));
+  fireEvent.click(await screen.findByRole("button", {name:"fmTeam.checkAccess"}));
+  await waitFor(() => expect(teamApi.release).toHaveBeenLastCalledWith(projects[0], "check-access"));
+  expect(await screen.findByText(/fmTeam.httpsState.*fmTeam.access_mismatch/)).toBeVisible();
+  expect(screen.queryByRole("button", {name:"fmTeam.releaseConfirm"})).not.toBeInTheDocument();
+});
+
 it("confirms the exact PR and SHA returned by the release preview", async () => {
   projects[0] = {...projects[0], releaseSetup: {state: "repository"}, releaseWorker: "dev-1"};
   const preview = {phase: "preview", pr: 17, candidate: "a".repeat(40), confirmation: "b".repeat(64),

@@ -160,6 +160,12 @@ class QABuild(BaseModel):
 
 
 class ReleaseTarget(BaseModel):
+    originPath: str = Field(default="", max_length=256)
+    sshPort: str = Field(default="", pattern=r"^\d{0,5}$")
+    managedHost: str = Field(default="", max_length=80)
+    hostPin: str = Field(default="", max_length=2048)
+    expected: str = Field(default="", max_length=256)
+    identityMode: Literal["", "generate", "existing"] = ""
     landUrl: str = Field(default="", max_length=256)
     deploy: str = Field(default="", max_length=256)
     probe: str = Field(default="", max_length=256)
@@ -187,6 +193,7 @@ class ProjectChange(BaseModel):
     qaPath: str = Field(default="", max_length=256, pattern=r"^(?:/[a-zA-Z0-9_./%-]*)?$")
     qaBuild: QABuild = Field(default_factory=QABuild)
     releaseTarget: ReleaseTarget = Field(default_factory=ReleaseTarget)
+    releaseWorker: str = Field(default="", pattern=r"^(?:[a-zA-Z0-9][a-zA-Z0-9._-]{0,79})?$")
     members: list[Assignment] = Field(max_length=500)
 
 
@@ -236,7 +243,7 @@ async def save_project(project: str, change: ProjectChange):
     if any(row.user not in accounts for row in change.members):
         raise UnAuthorizedError.http_exception()
     payload = change.model_dump()
-    for key in ("qaPort", "qaPath", "qaBuild", "releaseTarget"):
+    for key in ("qaPort", "qaPath", "qaBuild", "releaseTarget", "releaseWorker"):
         if key not in change.model_fields_set:
             payload.pop(key)
     return await run_in_threadpool(call, "project-save", project=project, change=payload)
@@ -287,7 +294,7 @@ async def member_deployment(project: str, user_id: int, change: DeploymentAction
 
 
 class ReleaseAction(BaseModel):
-    operation: Literal["preview", "authorize", "status"]
+    operation: Literal["preview", "authorize", "status", "check-access", "prepare-access", "access-status"]
     version: str = Field(pattern=r"^[0-9a-f]{64}$")
     candidate: str = Field(default="", pattern=r"^(?:[0-9a-f]{40})?$")
     pr: int = Field(default=0, ge=0, le=9999999999)
