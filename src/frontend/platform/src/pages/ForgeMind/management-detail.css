@@ -1,0 +1,41 @@
+.fm-management { container-type: inline-size; }
+.fm-workflow { max-width: 64rem; min-width: 0; overflow-wrap: anywhere; }
+.fm-panel, .fm-disclosure {
+  min-width: 0;
+  border: 1px solid hsl(var(--border));
+  border-radius: .65rem;
+}
+.fm-panel.grid, .fm-disclosure > div { grid-template-columns: minmax(0, 1fr); }
+.fm-panel { padding: clamp(1rem, 2cqi, 1.5rem); }
+.fm-form-row { display: grid; gap: .875rem; padding-block: 1.25rem; }
+.fm-form-row + .fm-form-row { border-top: 1px solid hsl(var(--border)); }
+.fm-form-row:first-child { padding-top: 0; }
+.fm-form-row:last-child { padding-bottom: 0; }
+.fm-disclosure > summary {
+  display: flex; align-items: center; gap: .75rem; cursor: pointer;
+  padding: 1rem 1.25rem; list-style: none; font-weight: 600;
+}
+.fm-disclosure > summary::-webkit-details-marker { display: none; }
+.fm-disclosure[open] > summary { border-bottom: 1px solid hsl(var(--border)); }
+.fm-disclosure[open] > summary .fm-chevron { transform: rotate(90deg); }
+.fm-disclosure > div { display: grid; gap: 1rem; padding: 1.25rem; }
+.fm-field-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+.fm-field-grid > *, .fm-form-row > * { min-width: 0; }
+.fm-field-grid label { display: grid; gap: .375rem; }
+.fm-host-facts { display: grid; gap: 1rem; }
+.fm-host-facts dd { overflow-wrap: anywhere; }
+.fm-readiness { display: grid; gap: .75rem; align-items: start; }
+.fm-readiness > div { min-width: 0; padding: .875rem 1rem; border-radius: .375rem; background: hsl(var(--muted) / .65); font-size: .8125rem; color: hsl(var(--muted-foreground)); }
+.fm-readiness strong { display: block; margin-top: .375rem; color: hsl(var(--foreground)); font-size: .9375rem; }
+@container (min-width: 34rem) { .fm-readiness { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (min-width: 55rem) { .fm-readiness { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.fm-management :where(button, summary, a):focus-visible { outline: 2px solid hsl(var(--primary)); outline-offset: 2px; }
+.fm-management [role="tablist"] { max-width: 100%; overflow-x: auto; }
+@container (min-width: 34rem) {
+  .fm-field-grid, .fm-host-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .fm-capacity { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (min-width: 50rem) {
+  .fm-form-row { grid-template-columns: minmax(10rem, .65fr) minmax(0, 2fr); gap: 2rem; }
+  .fm-host-grid { display: grid; grid-template-columns: 1.12fr 1fr; align-items: start; }
+}

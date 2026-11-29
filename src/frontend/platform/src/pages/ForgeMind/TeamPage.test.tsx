@@ -128,8 +128,16 @@ it("offers Feishu creation after the first save, then resumes the official confi
   expect(screen.queryByLabelText("fmTeam.assistant")).toBeNull();
   expect(screen.queryByRole("checkbox")).toBeNull();
   fireEvent.change(screen.getByLabelText("fmTeam.projectName"), { target: { value: "New project" } });
-  fireEvent.click(screen.getByRole("button", { name: "fmTeam.save" }));
+  expect(screen.queryByRole("tab")).toBeNull();
+  expect(screen.getByText("fmTeam.assistantAfterSave")).toBeVisible();
+  fireEvent.click(screen.getByText("fmTeam.qaSettings"));
+  fireEvent.change(screen.getByLabelText("fmTeam.qaPort"), {target: {value: "9080"}});
+  fireEvent.click(screen.getByText("fmTeam.releaseSettings"));
+  fireEvent.change(screen.getByLabelText("fmTeam.release_host"), {target: {value: "release.example"}});
+  fireEvent.click(screen.getByRole("button", { name: "fmTeam.newProject" }));
   await screen.findByRole("heading", {name: "New project"});
+  expect(teamApi.save).toHaveBeenCalledWith(expect.objectContaining({qaPort:9080, releaseTarget:{host:"release.example"}}));
+  expect(teamApi.release).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("tab", {name: "fmTeam.assistant"}));
   const create = await screen.findByRole("button", { name: "fmTeam.createAssistant" });
   vi.mocked(teamApi.assistant).mockResolvedValue({ phase: "authorizing", url: "https://open.feishu.cn/page/cli?user_code=example" });
@@ -163,8 +171,8 @@ it("shows independent team brain and routing status for a managed project", asyn
   projects[0].provisioning = { brain: "project_brain_conflict", rules: "ready" };
   openPage("projects");
   fireEvent.click(await screen.findByRole("link", { name: /Alpha/ }));
-  expect(screen.getByText(/fmTeam.projectBrain.*fmTeam.brainConflict/)).toBeVisible();
-  expect(screen.getByText(/fmTeam.baseRules.*fmTeam.active/)).toBeVisible();
+  expect(screen.getByText("fmTeam.projectBrain")).toHaveTextContent("fmTeam.brainConflict");
+  expect(screen.getByText("fmTeam.baseRules")).toHaveTextContent("fmTeam.active");
   expect(screen.queryByText("fmTeam.defaultSource")).toBeNull();
 });
 
@@ -218,7 +226,8 @@ it("previews project resources and rechecks a blocked deletion before requesting
   });
   openPage("projects");
   fireEvent.click(await screen.findByRole("link", { name: /Alpha/ }));
-  fireEvent.click(screen.getByRole("button", { name: "fmTeam.deleteProject" }));
+  await userEvent.click(screen.getByRole("button", { name: "fmTeam.projectActions" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "fmTeam.deleteProject" }));
   expect(await screen.findByText("org/example")).toBeVisible();
   expect(screen.getByText(/worker-1/)).toBeVisible();
   expect(screen.getByText(/qa-1/)).toBeVisible();
@@ -256,7 +265,8 @@ it("requires a new confirmation when the deletion preview changes", async () => 
     .mockResolvedValue({ ...updated, phase: "deleting" });
   openPage("projects");
   fireEvent.click(await screen.findByRole("link", { name: /Alpha/ }));
-  fireEvent.click(screen.getByRole("button", { name: "fmTeam.deleteProject" }));
+  await userEvent.click(screen.getByRole("button", { name: "fmTeam.projectActions" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "fmTeam.deleteProject" }));
   fireEvent.click(await screen.findByRole("button", { name: "fmTeam.confirmDelete" }));
   expect(await screen.findByText("org/changed")).toBeVisible();
   expect(screen.getByRole("alert")).toHaveTextContent("fmTeam.stale_project");

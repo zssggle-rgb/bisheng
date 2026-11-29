@@ -1,5 +1,17 @@
 {
   "fmTeam": {
+    "optionalSetup": "作成後でも設定可能",
+    "projectOverview": "プロジェクト概要",
+    "environmentSetup": "環境の準備状況",
+    "skillContent": "内容を表示",
+    "memberResources": "メンバー・権限・マシンの割り当て",
+    "feishuAccess": "プロジェクトボットとメンバー連携",
+    "testPairs": "ペアリング済みテスト環境",
+    "qaService": "テストサービスとバージョン確認",
+    "releaseDestination": "リリース先と実行ホスト",
+    "sshAccess": "SSH 認証とホスト検証",
+    "serviceSettings": "デプロイ設定とサービス検証",
+    "projectActions": "プロジェクト操作",
     "memberProjects": "所属プロジェクト",
     "projectAccess": "権限",
     "environments": "環境リソース",
@@ -306,6 +318,15 @@
     "invalid_project": "プロジェクト名とリポジトリを確認してください"
   },
   "hosts": {
+    "hostAndImage": "ホストとイメージ",
+    "capacity": "コンピュートリソース",
+    "networkAccess": "ネットワークとアクセス",
+    "creationProgress": "作成状況",
+    "viewHost": "ホストを表示",
+    "hubConnection": "Hub 登録とハートビート",
+    "instance": "仮想マシンとリソース",
+    "renameTitle": "表示名を編集",
+    "hostActions": "ホスト操作",
     "history": "退役履歴",
     "pending": "クリーンアップ待ち",
     "retired": "退役済み",

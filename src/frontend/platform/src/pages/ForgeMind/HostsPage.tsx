@@ -36,7 +36,7 @@ function Directory({ scope }: { scope: string }) {
     const creating = section === "new" && !record;
     const selected = section === "view" && list.data?.find(h => h.name === record);
     return <ManagementDetail directory="hosts" title={creating ? t("hosts.create") : (selected && summary.data?.[selected.name]?.title) || record || t("hosts.detail")}
-      subtitle={t("hosts.heading")}>
+      subtitle={selected && summary.data?.[selected.name]?.title && summary.data[selected.name].title !== record ? record : undefined}>
       {creating ? <CreateHost scope={scope} refresh={refresh} close={() => navigate("/forgemind/hosts", { replace: true })} /> :
         list.isError ? <Failure retry={refresh} /> : list.isLoading ? <p role="status">{t("hosts.loading")}</p> :
           selected ? <HostDetails key={selected.name} host={selected} scope={scope} refresh={refresh} /> : <p role="status">{t("hosts.not_registered")}</p>}

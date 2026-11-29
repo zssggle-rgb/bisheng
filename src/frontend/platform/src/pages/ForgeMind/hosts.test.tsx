@@ -1,8 +1,67 @@
-import { describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { hostApi, type Host } from "@/controllers/API/forgemind";
+import { HostDetails } from "./HostDetails";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { hostState } from "./HostFields";
-import { inUserNetwork } from "./CreateHost";
+import { CreateHost, inUserNetwork } from "./CreateHost";
 
-vi.mock("@/controllers/API/forgemind", () => ({ hostApi: {} }));
+vi.mock("@/controllers/API/forgemind", () => ({ hostApi: {
+  options: vi.fn(), create: vi.fn(), progress: vi.fn(), detail: vi.fn(), rename: vi.fn(), check: vi.fn(),
+} }));
+afterEach(() => { cleanup(); sessionStorage.clear(); vi.resetAllMocks(); });
+
+function openPage(node: React.ReactElement) {
+  const client = new QueryClient({defaultOptions:{queries:{retry:false}}});
+  return render(<QueryClientProvider client={client}><MemoryRouter>{node}</MemoryRouter></QueryClientProvider>);
+}
+
+it("creates with the image minimum and an optional user IP, then links to the registered host", async () => {
+  vi.mocked(hostApi.options).mockResolvedValue({images:[{id:"dev", label:"Development", minimum:64}], networks:["192.0.2.0/24"]});
+  const job = {request_id:"request", name:"check-host", phase:"done", error:null};
+  vi.mocked(hostApi.create).mockResolvedValue(job);
+  vi.mocked(hostApi.progress).mockResolvedValue(job);
+  openPage(<CreateHost scope="test" refresh={vi.fn()} close={vi.fn()}/>);
+  fireEvent.change(await screen.findByLabelText("hosts.name"), {target:{value:job.name}});
+  expect(screen.getByLabelText("hosts.diskGib")).toHaveValue(64);
+  const create = screen.getByRole("button", {name:"hosts.create"});
+  fireEvent.change(screen.getByLabelText("hosts.optionalUserIp"), {target:{value:"192.0.2.255"}});
+  expect(create).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("hosts.optionalUserIp"), {target:{value:""}});
+  fireEvent.change(screen.getByLabelText("hosts.diskGib"), {target:{value:"63"}});
+  expect(create).toBeDisabled();
+  fireEvent.change(screen.getByLabelText("hosts.diskGib"), {target:{value:"64"}});
+  fireEvent.click(create);
+  expect(await screen.findByRole("link", {name:"hosts.viewHost"})).toHaveAttribute("href","/forgemind/hosts/view/check-host");
+  expect(hostApi.create).toHaveBeenCalledWith(expect.objectContaining({name:job.name, user_ip:null, image:"dev", disk:64}));
+});
+
+const host: Host = {name:"dev-01",online:true,created:"2026-01-02",seen:"2026-01-02"};
+it("keeps access checks, display-name changes and retirement separate", async () => {
+  const vm = {uuid:"instance",title:"Worker",power:"running",cpus:2,memory:4,disk:48,user_ip:null,platform_ip:"192.0.2.1",image:null,mutable:true,connection:true};
+  vi.mocked(hostApi.detail).mockResolvedValue(vm);
+  vi.mocked(hostApi.rename).mockResolvedValue(vm);
+  openPage(<HostDetails scope="test" host={host} refresh={vi.fn()}/>);
+  await userEvent.click(await screen.findByRole("button",{name:"hosts.renameTitle"}));
+  fireEvent.change(screen.getByLabelText("hosts.displayName"), {target:{value:"Alias"}});
+  await userEvent.click(screen.getByRole("button",{name:"hosts.cancel"}));
+  expect(hostApi.rename).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button",{name:"hosts.check"}));
+  await waitFor(() => expect(hostApi.check).toHaveBeenCalledWith(host.name,vm.uuid,"check"));
+  expect(screen.queryByRole("button",{name:"hosts.reconnect"})).toBeNull();
+  await userEvent.click(screen.getByRole("button",{name:"hosts.hostActions"}));
+  expect(await screen.findByRole("menuitem",{name:"fmTeam.retireHost"})).toBeVisible();
+});
+
+it("shows only the applicable lifecycle operation on a retired disposable host", async () => {
+  openPage(<HostDetails scope="test" host={{...host,retirement:"retired",disposable:true}} refresh={vi.fn()}/>);
+  await userEvent.click(screen.getByRole("button",{name:"hosts.hostActions"}));
+  expect(await screen.findByRole("menuitem",{name:"fmTeam.destroy"})).toBeVisible();
+  expect(screen.queryByRole("menuitem",{name:"fmTeam.purge"})).toBeNull();
+  expect(hostApi.detail).not.toHaveBeenCalled();
+});
 
 describe("host directory", () => {
   const host = { name: "test-host", created: "", seen: "2026-01-02", online: true };

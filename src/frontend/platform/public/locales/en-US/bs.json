@@ -1,5 +1,17 @@
 {
   "fmTeam": {
+    "optionalSetup": "Optional setup",
+    "projectOverview": "Project overview",
+    "environmentSetup": "Environment setup",
+    "skillContent": "View contents",
+    "memberResources": "Assign members, permissions and hosts",
+    "feishuAccess": "Project bot and member access",
+    "testPairs": "Paired test environments",
+    "qaService": "Test service and version probe",
+    "releaseDestination": "Release target and executor",
+    "sshAccess": "SSH identity and host verification",
+    "serviceSettings": "Deployment and service verification",
+    "projectActions": "Project actions",
     "memberProjects": "Project assignments",
     "projectAccess": "Permissions",
     "environments": "Machines",
@@ -306,6 +318,15 @@
     "invalid_project": "Check project name and GitHub repository"
   },
   "hosts": {
+    "hostAndImage": "Host and image",
+    "capacity": "Compute resources",
+    "networkAccess": "Network and access",
+    "creationProgress": "Provisioning progress",
+    "viewHost": "View host",
+    "hubConnection": "Hub registration and heartbeat",
+    "instance": "Virtual machine and resources",
+    "renameTitle": "Edit display name",
+    "hostActions": "Host actions",
     "history": "Retirement history",
     "pending": "Cleanup pending",
     "retired": "Retired",

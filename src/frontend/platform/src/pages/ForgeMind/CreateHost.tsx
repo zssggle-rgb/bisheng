@@ -1,6 +1,7 @@
 import { Button, Input, Select } from "@bisheng/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { hostApi, type HostInput } from "@/controllers/API/forgemind";
 import { Failure } from "./HostFields";
@@ -37,7 +38,7 @@ export function CreateHost({ scope, refresh, close }: Props) {
   const storage = "fm-host-request/" + scope;
   const [id, setId] = useState(() => sessionStorage.getItem(storage) || "");
   const [name, setName] = useState(""), [ip, setIp] = useState(""), [chosen, setChosen] = useState("");
-  const [cpus, setCpus] = useState("4"), [memory, setMemory] = useState("8"), [disk, setDisk] = useState("48");
+  const [cpus, setCpus] = useState("4"), [memory, setMemory] = useState("8"), [disk, setDisk] = useState<string | null>(null);
   const opts = useQuery(["fm", scope, "options"], hostApi.options, { enabled: !id, retry: false });
   const key = ["fm", scope, "request", id];
   const status = useQuery(key, () => hostApi.progress(id), {
@@ -62,10 +63,18 @@ export function CreateHost({ scope, refresh, close }: Props) {
   const image = options?.images.find(i => i.id === chosen) ?? options?.images[0];
   const validIp = !ip || inUserNetwork(ip, options?.networks ?? []);
   const validName = /^[a-z][a-z0-9-]{1,60}[a-z0-9]$/.test(name) && !name.startsWith("forgemind-image-build-");
+  const diskSize = disk ?? String(Math.max(48, image?.minimum ?? 1));
+  const capacity = [
+    { label: "cpu", value: cpus, set: setCpus, min: 1, max: 128 },
+    { label: "memoryGib", value: memory, set: setMemory, min: 1, max: 512 },
+    { label: "diskGib", value: diskSize, set: setDisk, min: image?.minimum ?? 1, max: 4096 },
+  ];
+  const validCapacity = capacity.every(f => Number.isInteger(+f.value) && +f.value >= f.min && +f.value <= f.max);
   const job = status.data;
   const errorText = (error?: string | null) => t("hosts." + error, { defaultValue: t("hosts.operation_failed") });
-  if (id) return <section className="space-y-4 py-5" aria-live="polite">
-    {job && <><h3 className="text-lg font-semibold">{job.name}</h3><p>{t("hosts.phases." + job.phase)}</p></>}
+  if (id) return <section className="fm-workflow fm-panel space-y-4" aria-live="polite">
+    <h2 className="text-lg font-semibold">{t("hosts.creationProgress")}</h2>
+    {job && <><p className="break-all font-medium">{job.name}</p><p>{t("hosts.phases." + job.phase)}</p></>}
     {status.isLoading && <span>{t("hosts.loading")}</span>}
     {status.isError && <Failure retry={() => void status.refetch()} />}
     {job?.phase === "failed" && <><p>{errorText(job.error)}</p>
@@ -74,39 +83,46 @@ export function CreateHost({ scope, refresh, close }: Props) {
     {(job?.phase === "failed" || status.isError) && <Button variant="text" onClick={() => {
       sessionStorage.removeItem(storage); setId(""); create.reset();
     }}>{t("hosts.backForm")}</Button>}
-    {job?.phase === "done" && <Button onClick={() => { refresh(); close(); }}>{t("hosts.backList")}</Button>}
+    {job?.phase === "done" && <div className="flex flex-wrap items-center gap-3">
+      <Link className="rounded-md bg-primary px-3 py-2 text-sm text-white" to={"/forgemind/hosts/view/" + encodeURIComponent(job.name)}>{t("hosts.viewHost")}</Link>
+      <Button variant="text" onClick={() => { refresh(); close(); }}>{t("hosts.backList")}</Button></div>}
   </section>;
   if (opts.isLoading) return <p role="status">{t("hosts.loading")}</p>;
   if (opts.isError || !options) return <Failure retry={() => void opts.refetch()} />;
-  return <form className="grid w-full max-w-4xl gap-5 rounded-md border border-border p-4 sm:grid-cols-2 sm:p-6" onSubmit={e => {
+  return <form className="fm-workflow grid gap-4 text-sm" onSubmit={e => {
     e.preventDefault();
-    if (!validName || !validIp || !image || create.isLoading) return;
+    if (!validName || !validIp || !validCapacity || !image || create.isLoading) return;
     // Retain the request identity across ambiguous transport failures and remounts.
-    const payload = { name, image: image.id, user_ip: ip || null, cpus: +cpus, memory: +memory, disk: +disk };
+    const payload = { name, image: image.id, user_ip: ip || null, cpus: +cpus, memory: +memory, disk: +diskSize };
     const signature = JSON.stringify(payload);
     const prior = sessionStorage.getItem(storage + "/pending");
     const rid = prior?.endsWith(signature) ? prior.slice(0, 36) : requestId();
     sessionStorage.setItem(storage + "/pending", rid + signature);
     create.mutate({ ...payload, request_id: rid });
   }}>
-    <label className="grid gap-2">{t("hosts.name")}<Input required value={name} maxLength={62} onChange={e => setName(e.target.value)} placeholder="dev-03" /></label>
+    <div className="fm-panel">
+    <section className="fm-form-row"><h2 className="font-semibold">{t("hosts.hostAndImage")}</h2>
+      <div className="fm-field-grid"><label>{t("hosts.name")}<Input required value={name} maxLength={62} onChange={e => setName(e.target.value)} placeholder="dev-03" /></label>
     <div className="grid gap-2"><label id="fm-image-label">{t("hosts.image")}</label>
       <Select aria-labelledby="fm-image-label" value={image?.id ?? null}
         options={options.images.map(i => ({ label: i.label, value: i.id }))}
-        onChange={v => { setChosen(String(v)); const opt = options.images.find(i => i.id === v); if (opt && +disk < opt.minimum) setDisk(String(opt.minimum)); }} />
+        onChange={v => { setChosen(String(v)); const opt = options.images.find(i => i.id === v); if (opt && disk !== null && +disk < opt.minimum) setDisk(String(opt.minimum)); }} />
       {!image && <small>{t("hosts.noImage")}</small>}</div>
-    {name && !validName && <small className="sm:col-span-2">{t("hosts.nameHint")}</small>}
-    <div className="grid gap-2 sm:col-span-2"><label className="grid gap-2">{t("hosts.optionalUserIp")}<Input value={ip} onChange={e => setIp(e.target.value.trim())} placeholder={t("hosts.ipHint")} /></label>
-    <p className="text-xs text-text-2">{t("hosts.networks")} · {options.networks.join(", ") || t("hosts.unconfigured")}</p>
-    {ip && !validIp && <p role="status" className="text-sm text-text-2">{t("hosts.invalid_address")}</p>}</div>
-    <div className="grid gap-3 sm:col-span-2 sm:grid-cols-3">
-      {([{ label: "cpu", value: cpus, set: setCpus, min: 1, max: 128 }, { label: "memoryGib", value: memory, set: setMemory, min: 1, max: 512 },
-        { label: "diskGib", value: disk, set: setDisk, min: image?.minimum ?? 1, max: 4096 }]).map(f =>
+    {name && !validName && <small role="status">{t("hosts.nameHint")}</small>}</div></section>
+    <section className="fm-form-row"><h2 className="font-semibold">{t("hosts.capacity")}</h2>
+    <div className="fm-field-grid fm-capacity">
+      {capacity.map(f =>
         <label key={f.label} className="grid gap-2">{t("hosts." + f.label)}<Input type="number" required min={f.min} max={f.max} step={1}
           value={f.value} onChange={e => f.set(e.target.value)} /></label>)}
+    </div></section>
+    <section className="fm-form-row"><h2 className="font-semibold">{t("hosts.networkAccess")}</h2>
+      <div className="grid gap-2"><label className="grid gap-1.5">{t("hosts.optionalUserIp")}<Input value={ip} aria-invalid={!validIp}
+        onChange={e => setIp(e.target.value.trim())} placeholder={t("hosts.ipHint")} /></label>
+        <p className="text-xs text-text-2">{t("hosts.networks")} · {options.networks.join(", ") || t("hosts.unconfigured")}</p>
+        {ip && !validIp && <p role="status" className="text-sm text-destructive">{t("hosts.invalid_address")}</p>}</div></section>
     </div>
     {create.isError && <p role="alert">{errorText((create.error as Error)?.message)}</p>}
-    <div className="flex justify-end gap-2 border-t border-border pt-4 sm:col-span-2"><Button type="button" variant="outlined" onClick={close}>{t("hosts.cancel")}</Button>
-      <Button type="submit" color="primary" disabled={create.isLoading || !image || !validIp || !validName}>{t("hosts.create")}</Button></div>
+    <div className="flex justify-end gap-2 pt-1"><Button type="button" variant="outlined" onClick={close}>{t("hosts.cancel")}</Button>
+      <Button type="submit" color="primary" disabled={create.isLoading || !image || !validIp || !validName || !validCapacity}>{t("hosts.create")}</Button></div>
   </form>;
 }
