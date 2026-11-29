@@ -23,8 +23,8 @@ class Problem(Exception):
     """A stable, non-sensitive error for display by the client."""
 
 
-def run(argv, timeout=12):
-    return subprocess.run(argv, capture_output=True, text=True, check=True, timeout=timeout).stdout.strip()
+def run(argv, timeout=12, env=None):
+    return subprocess.run(argv, capture_output=True, text=True, check=True, timeout=timeout, env=env).stdout.strip()
 
 
 def save(path, value):
@@ -363,7 +363,11 @@ print(json.dumps(result))
                 "--hub-host", self.cfg["hub_address"], "--cli", self.cfg["enroll_cli"]]
         if self.cfg.get("model_settings"):
             args += ["--model-settings", self.cfg["model_settings"]]
-        run(args, timeout=90)
+        env = os.environ.copy()
+        launcher = Path(self.cfg["status_cli"][0])
+        if launcher.is_absolute() and launcher.name == "node":
+            env["PATH"] = os.pathsep.join((str(launcher.parent), env.get("PATH", os.defpath)))
+        run(args, timeout=90, env=env)
 
     def maintain(self, action, req):
         name, uid = req["name"], str(UUID(req["uuid"]))

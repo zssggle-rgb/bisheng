@@ -152,6 +152,24 @@ class Assignment(BaseModel):
     confirm: str = Field(default="", pattern=r"^(?:[a-f0-9]{24})?$")
 
 
+class QABuild(BaseModel):
+    file: str = Field(default="", max_length=256)
+    service: str = Field(default="", max_length=64)
+    containerPort: int | None = Field(default=None, ge=1, le=65535)
+    healthPath: str = Field(default="", max_length=256)
+
+
+class ReleaseTarget(BaseModel):
+    name: str = Field(default="", max_length=80)
+    host: str = Field(default="", max_length=256)
+    user: str = Field(default="", max_length=64)
+    directory: str = Field(default="", max_length=256)
+    compose: str = Field(default="", max_length=256)
+    url: str = Field(default="", max_length=256)
+    credentialRef: str = Field(default="", max_length=256)
+    branch: str = Field(default="", max_length=200)
+
+
 class ProjectChange(BaseModel):
     assistant: str = Field(default="", max_length=100)
     knowledgeRole: str = Field(default="", max_length=100)
@@ -160,6 +178,8 @@ class ProjectChange(BaseModel):
     version: str = Field(pattern=r"^(?:[0-9a-f]{64})?$")
     qaPort: int | None = Field(default=None, ge=1, le=65535)
     qaPath: str = Field(default="", max_length=256, pattern=r"^(?:/[a-zA-Z0-9_./%-]*)?$")
+    qaBuild: QABuild = Field(default_factory=QABuild)
+    releaseTarget: ReleaseTarget = Field(default_factory=ReleaseTarget)
     members: list[Assignment] = Field(max_length=500)
 
 
@@ -208,7 +228,11 @@ async def save_project(project: str, change: ProjectChange):
     accounts = await tenant_accounts(get_current_tenant_id())
     if any(row.user not in accounts for row in change.members):
         raise UnAuthorizedError.http_exception()
-    return await run_in_threadpool(call, "project-save", project=project, change=change.model_dump())
+    payload = change.model_dump()
+    for key in ("qaPort", "qaPath", "qaBuild", "releaseTarget"):
+        if key not in change.model_fields_set:
+            payload.pop(key)
+    return await run_in_threadpool(call, "project-save", project=project, change=payload)
 
 
 @teams.post("/projects/{project}/invites/{user_id}")
