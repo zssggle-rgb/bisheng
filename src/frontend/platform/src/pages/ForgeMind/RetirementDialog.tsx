@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { retirementApi, type RetirementAction } from "@/controllers/API/forgemind";
 
 export function RetirementDialog({ action, id, label, scope, close, updated }: {
-  action: RetirementAction; id: string; label: string; scope: string; close: () => void; updated: () => void;
+  action: RetirementAction; id: string; label: string; scope: string; close: (completed: boolean) => void; updated: () => void;
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -30,7 +30,7 @@ export function RetirementDialog({ action, id, label, scope, close, updated }: {
   const permanent = action === "destroy" || action === "purge";
   const terminal = finished || data?.phase === ({ removeMember: "removed", retireHost: "retired", destroy: "destroyed", purge: "purged" })[action];
   const reason = (remove.error as Error)?.message || (preview.error as Error)?.message || data?.error;
-  return <Dialog open onOpenChange={open => { if (!open && !remove.isLoading) close(); }}>
+  return <Dialog open onOpenChange={open => { if (!open && !remove.isLoading) close(terminal); }}>
     <DialogContent aria-describedby={undefined} className="max-h-[85vh] overflow-y-auto">
       <DialogHeader><DialogTitle>{t("fmTeam." + action)} · {label}</DialogTitle></DialogHeader>
       <p>{t("fmTeam." + action + "Effect")}</p>
@@ -46,7 +46,7 @@ export function RetirementDialog({ action, id, label, scope, close, updated }: {
         {permanent && <label>{t("fmTeam.enterHost", { name: id })}
           <Input value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label>}
       </>}
-      <DialogFooter><Button variant="outlined" disabled={remove.isLoading} onClick={close}>{t(terminal ? "close" : "cancel")}</Button>
+      <DialogFooter><Button variant="outlined" disabled={remove.isLoading} onClick={() => close(terminal)}>{t(terminal ? "close" : "cancel")}</Button>
         {!terminal && <><Button variant="text" disabled={remove.isLoading} onClick={() => void preview.refetch()}>{t("hosts.refresh")}</Button>
           <Button color="danger" disabled={!data || data.phase === "blocked" || preview.isError || preview.isFetching || remove.isLoading ||
             !!data.blockers?.length || permanent && confirmation !== id} onClick={() => {

@@ -1,5 +1,10 @@
 {
   "fmTeam": {
+    "memberProjects": "所属プロジェクト",
+    "projectAccess": "権限",
+    "environments": "環境リソース",
+    "actions": "操作",
+    "memberActions": "メンバー操作",
     "backDirectory": "一覧に戻る",
     "overview": "基本情報",
     "projectMembers": "プロジェクトメンバー",

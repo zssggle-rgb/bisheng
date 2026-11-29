@@ -103,7 +103,13 @@ it("removes a member only after the cross-project impact has been confirmed", as
   vi.mocked(retirementApi.confirm).mockResolvedValue({ phase: "removed", version: "updated", blockers: [], items: [] });
   openPage("members");
   fireEvent.click(await screen.findByRole("link", { name: /First Member/ }));
-  fireEvent.click(await screen.findByRole("button", { name: "fmTeam.removeMember" }));
+  await userEvent.click(await screen.findByRole("button", { name: "fmTeam.memberActions" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "fmTeam.removeMember" }));
+  await userEvent.click(await screen.findByRole("button", { name: "cancel" }));
+  expect(screen.getByRole("heading", { name: "First Member" })).toBeVisible();
+  expect(retirementApi.confirm).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "fmTeam.memberActions" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "fmTeam.removeMember" }));
   const confirm = await screen.findByRole("button", { name: "fmTeam.confirmAction" });
   await waitFor(() => expect(confirm).toBeEnabled());
   expect(retirementApi.confirm).not.toHaveBeenCalled();
@@ -284,6 +290,8 @@ it("searches existing accounts, then saves a project assignment for the selected
 });
 
 it("shows every assignment immediately, preserving the other project and other members during edits", async () => {
+  vi.mocked(hostApi.list).mockResolvedValue([{name: "alpha-dev", created: "", seen: null, online: true}]);
+  vi.mocked(hostApi.summaries).mockResolvedValue({"alpha-dev": {title: "alpha-dev", user_ip: null}});
   projects[0].members = [{ user: 3, dev: "alpha-dev", test: "alpha-qa", paired: true, features: ["delegate"], effective: { delegate: true } },
     { user: 4, dev: "", test: "", features: ["read"] }];
   projects[1].members = [{ user: 3, dev: "", test: "", features: ["read"], effective: { read: true } }];
@@ -291,6 +299,7 @@ it("shows every assignment immediately, preserving the other project and other m
   fireEvent.click(await screen.findByRole("link", { name: /First Member/ }));
   const alpha = within(screen.getByRole("region", { name: "Alpha" }));
   const beta = within(screen.getByRole("region", { name: "Beta" }));
+  expect(alpha.getByText("alpha-dev", {exact: true})).toBeVisible();
   expect(alpha.getByText(/alpha-qa/)).toHaveTextContent("fmTeam.unregisteredQA");
   expect(beta.getByText("fmTeam.active")).toBeVisible();
   expect(screen.queryByRole("combobox")).toBeNull();

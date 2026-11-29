@@ -1,5 +1,10 @@
 {
   "fmTeam": {
+    "memberProjects": "所属项目",
+    "projectAccess": "项目权限",
+    "environments": "环境资源",
+    "actions": "操作",
+    "memberActions": "成员操作",
     "backDirectory": "返回列表",
     "overview": "基本信息",
     "projectMembers": "项目成员",

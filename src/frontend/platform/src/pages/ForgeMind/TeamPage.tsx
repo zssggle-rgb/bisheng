@@ -1,6 +1,6 @@
-import { Button, Input } from "@bisheng/ui";
+import { Button, Dropdown, DropdownItem, Input } from "@bisheng/ui";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Folder, Plus, RefreshCw, Search, Users } from "lucide-react";
+import { ArrowRight, Folder, MoreHorizontal, Plus, RefreshCw, Search, Users } from "lucide-react";
 import { useState, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useNavigate, useParams, useLocation } from "react-router-dom";
@@ -54,7 +54,8 @@ function Directory({ scope, mode }: { scope: string; mode: Mode }) {
     .map(user => ({ user, name: "#" + user, account: "" }))];
   const current = isMember ? accounts.find(u => String(u.user) === record) : undefined;
   const currentProject = !isMember && section === "view" ? projects.find(p => p.id === record) : undefined;
-  const choices = hosts.data.filter(h => !h.retirement).map(h => ({ ...h, title: summaries.data?.[h.name]?.title }));
+  const registeredHosts = hosts.data.map(h => ({ ...h, title: summaries.data?.[h.name]?.title }));
+  const choices = registeredHosts.filter(h => !h.retirement);
   const memberIds = new Set([...projects.flatMap(p => p.members.map(row => row.user)), ...pendingRemovals]);
   const used = new Set(projects.map(p => p.assistant));
   const assistants = directory.data.assistants.filter(a => !used.has(a.id) || a.id === currentProject?.assistant);
@@ -95,15 +96,20 @@ function Directory({ scope, mode }: { scope: string; mode: Mode }) {
           {isMember ? <Users className="text-primary" /> : <Folder className="text-primary" />}
           <strong>{c.name}</strong>{c.lines.map((line, i) => <span key={i} className="break-all text-sm text-text-2">{line}</span>)}</Link>)}</div>
   </div></main> : <ManagementDetail directory={mode} title={(memberDetail && current.name) || currentProject?.name ||
-    (creating ? action : t("fmTeam." + mode))} subtitle={currentProject?.repository || (memberDetail && current.account) || undefined}>
+    (creating ? action : t("fmTeam." + mode))} subtitle={currentProject?.repository || (memberDetail && current.account) || undefined}
+    actions={memberDetail && memberIds.has(current.user) && !pendingRemovals.includes(current.user) &&
+      <Dropdown align="end" menu={<DropdownItem danger onSelect={() => setRemoving(current)}>{t("fmTeam.removeMember")}</DropdownItem>}>
+        <Button variant="outlined" color="default" aria-label={t("fmTeam.memberActions")}><MoreHorizontal size={16} />{t("more")}</Button>
+      </Dropdown>}>
         {!creating && !memberDetail && !currentProject && <p role="status">{t("fmTeam.recordMissing")}</p>}
         {isMember && creating && (!current || !memberIds.has(current.user)) && <Picker label={t("fmTeam.existingUser")}
           placeholder={t("fmTeam.searchUser")} searchable value={current ? String(current.user) : ""} choices={users.data.filter(u => !memberIds.has(u.user))
             .map(u => ({ value: String(u.user), label: u.name + " · " + u.account }))} change={id => navigate(listPath + "/new/" + id, { replace: true })} />}
-        {memberDetail && !pendingRemovals.includes(current.user) && <MemberProjects key={current.user} member={current} projects={projects} hosts={choices}
+        {memberDetail && !pendingRemovals.includes(current.user) && <MemberProjects key={current.user} member={current} projects={projects}
+          hosts={registeredHosts}
           reload={() => saved(String(current.user))} />}
-        {memberDetail && memberIds.has(current.user) && <Button className="justify-self-start" variant="outlined" color="danger" onClick={() => setRemoving(current)}>
-          {t(pendingRemovals.includes(current.user) ? "fmTeam.cleanupPending" : "fmTeam.removeMember")}</Button>}
+        {memberDetail && pendingRemovals.includes(current.user) && <Button variant="outlined" onClick={() => setRemoving(current)}>
+          {t("fmTeam.cleanupPending")}</Button>}
         {!isMember && currentProject?.deletion && <Button variant="outlined"
           onClick={() => setDeleting(currentProject)}>{t("fmTeam.deletionProgress")}</Button>}
         {!isMember && creating && <NewProject {...formProps} />}
@@ -114,6 +120,6 @@ function Directory({ scope, mode }: { scope: string; mode: Mode }) {
       updated={() => { void directory.refetch(); }} close={() => { setDeleting(null); void directory.refetch(); }}
       deleted={result => { setCompleted(result); setDeleting(null); navigate(listPath, { replace: true }); void directory.refetch(); }} />}
     {removing && <RetirementDialog action="removeMember" id={String(removing.user)} label={removing.name} scope={scope}
-      close={() => { setRemoving(null); navigate(listPath, { replace: true }); }} updated={() => { void directory.refetch(); }} />}
+      close={completed => { setRemoving(null); if (completed) navigate(listPath, { replace: true }); }} updated={() => { void directory.refetch(); }} />}
   </>;
 }

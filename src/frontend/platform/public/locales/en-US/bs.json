@@ -1,5 +1,10 @@
 {
   "fmTeam": {
+    "memberProjects": "Project assignments",
+    "projectAccess": "Permissions",
+    "environments": "Machines",
+    "actions": "Actions",
+    "memberActions": "Member actions",
     "backDirectory": "Back to list",
     "overview": "Overview",
     "projectMembers": "Project members",

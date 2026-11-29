@@ -12,6 +12,9 @@ import { teamApi, type Assignment, type Feature, type Host, type ManagedProject,
 
 const features: Feature[] = ["delegate", "read"];
 export type WorkerChoice = Host & { title?: string };
+export function workerLabel(host: WorkerChoice) {
+  return host.title && host.title !== host.name ? host.title + " · " + host.name : host.name;
+}
 export function availableHosts(hosts: WorkerChoice[], projects: ManagedProject[], projectId?: string) {
   const occupied = new Set(projects.filter(p => p.id !== projectId)
     .flatMap(p => [...p.members.flatMap(m => [m.dev, m.test]), ...p.legacy.map(m => m.dev)]).filter(Boolean));
@@ -44,7 +47,7 @@ function AssignmentFields({ row, project, hosts, update }: {
   const { t } = useTranslation();
   const occupied = new Set(project.members.filter(m => m.user !== row.user).flatMap(m => [m.dev, m.test]));
   const options = (opposite: string) => hosts.filter(h => h.name !== opposite && !occupied.has(h.name))
-    .map(h => ({ value: h.name, label: h.title ? h.title + " · " + h.name : h.name }));
+    .map(h => ({ value: h.name, label: workerLabel(h) }));
   return <div className="grid gap-3">
     {row.pendingKey && !row.bound && <label className="flex items-center gap-2">
       <input type="checkbox" checked={row.confirm === row.pendingKey}
