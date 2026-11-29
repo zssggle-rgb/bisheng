@@ -28,7 +28,7 @@
     "deployPublicKey": "デプロイ公開鍵",
     "installKey": "対象ホストの管理者に公開鍵の登録を依頼し、接続を再検証してください。",
     "release_host_unmanaged": "管理対象のインスタンスを選択してください",
-    "release_ssh_port_unsupported": "このリリーススクリプトは SSH ポート 22 を使用します",
+    "copyPublicKey": "公開鍵をコピー",
     "release_target_changed": "対象ホストの登録が変更されました。確認して保存してください。",
     "manualHandoff": "旧アシスタントの SSH とリポジトリ権限を引き継ぐまで、ホストの割り当てを保持します。",
     "removeMember": "ForgeMind からメンバーを削除",

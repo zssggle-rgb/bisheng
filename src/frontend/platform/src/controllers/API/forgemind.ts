@@ -105,7 +105,7 @@ export const retirementApi = {
 export type Deployment = { phase?: "queued" | "running" | "failed" | "passed"; error?: string; finished?: number;
   receipt?: { candidate: string; observed: string | null; target: string; url: string; healthy: boolean; matches: boolean } };
 const projectsUrl = "/api/v1/forgemind/projects";
-export type ReleaseResult = {phase: string; target?: string; url?: string; worker?: string; candidate?: string;
+export type ReleaseResult = {phase: string; error?: string; target?: string; url?: string; worker?: string; candidate?: string;
   keyState?: string; hostState?: string; sshState?: string; httpsState?: string; checkedAt?: number; publicKey?: string; fingerprint?: string;
   pr?: number; observed?: string; credentialReady?: boolean; confirmation?: string; runs?: {id: number; state: string; stage: string}[]};
 export const teamApi = {

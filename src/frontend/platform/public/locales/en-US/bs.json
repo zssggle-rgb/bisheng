@@ -28,7 +28,7 @@
     "deployPublicKey": "Deployment public key",
     "installKey": "Ask the target account administrator to install this public key, then verify again.",
     "release_host_unmanaged": "Select an enrolled managed instance",
-    "release_ssh_port_unsupported": "This release hook requires SSH port 22",
+    "copyPublicKey": "Copy public key",
     "release_target_changed": "The registered target changed. Check and save the target again.",
     "manualHandoff": "These legacy hosts are reserved until their SSH and repository access has been handed over.",
     "removeMember": "Remove member from ForgeMind",
