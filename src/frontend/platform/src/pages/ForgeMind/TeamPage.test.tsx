@@ -302,7 +302,7 @@ it("searches existing accounts, then saves a project assignment for the selected
 it("shows every assignment immediately, preserving the other project and other members during edits", async () => {
   vi.mocked(hostApi.list).mockResolvedValue([{name: "alpha-dev", created: "", seen: null, online: true}]);
   vi.mocked(hostApi.summaries).mockResolvedValue({"alpha-dev": {title: "alpha-dev", user_ip: null}});
-  projects[0].members = [{ user: 3, dev: "alpha-dev", test: "alpha-qa", paired: true, features: ["delegate"], effective: { delegate: true } },
+  projects[0].members = [{ user: 3, dev: "alpha-dev", test: "alpha-qa", testTitle: "郑会明测试", paired: true, features: ["delegate"], effective: { delegate: true } },
     { user: 4, dev: "", test: "", features: ["read"] }];
   projects[1].members = [{ user: 3, dev: "", test: "", features: ["read"], effective: { read: true } }];
   openPage();
@@ -311,6 +311,7 @@ it("shows every assignment immediately, preserving the other project and other m
   const beta = within(screen.getByRole("region", { name: "Beta" }));
   expect(alpha.getByText("alpha-dev", {exact: true})).toBeVisible();
   expect(alpha.getByText(/alpha-qa/)).toHaveTextContent("fmTeam.unregisteredQA");
+  expect(alpha.getByText(/alpha-qa/)).toHaveTextContent("郑会明测试 · alpha-qa");
   expect(beta.getByText("fmTeam.active")).toBeVisible();
   expect(screen.queryByRole("combobox")).toBeNull();
   fireEvent.click(alpha.getByRole("button", { name: "fmTeam.edit" }));

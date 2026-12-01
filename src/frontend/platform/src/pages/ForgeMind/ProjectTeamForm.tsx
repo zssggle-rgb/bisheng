@@ -21,7 +21,7 @@ function OptionalSetup({ title, icon, detail, open, children }: { title: string;
 
 const features: Feature[] = ["delegate", "read"];
 export type WorkerChoice = Host & { title?: string };
-export function workerLabel(host: WorkerChoice) {
+export function workerLabel(host: Pick<WorkerChoice, "name" | "title">) {
   return host.title && host.title !== host.name ? host.title + " · " + host.name : host.name;
 }
 export function availableHosts(hosts: WorkerChoice[], projects: ManagedProject[], projectId?: string) {
@@ -257,7 +257,7 @@ export function ProjectTeamForm({ initial, users, hosts, assistants, user, saved
       <section className="fm-panel grid gap-4"><h2 className="text-base font-semibold">{t("fmTeam.testPairs")}</h2>
         {initial.provisioning && qaRows.length ? qaRows.map(row => <div key={row.user} className="grid gap-2 border-t border-border pt-3">
           <h3 className="font-semibold">{memberName(row.user)}</h3><p className="flex flex-wrap gap-x-4 break-all text-text-2">
-            <span>{t("fmTeam.dev")} · {row.dev}</span><span>{t("fmTeam.test")} · {row.test}</span></p>
+            <span>{t("fmTeam.dev")} · {row.dev}</span><span>{t("fmTeam.test")} · {workerLabel({ name: row.test, title: row.testTitle })}</span></p>
           <DeploymentCheck project={initial} row={row} disabled={dirty || saving.isLoading} reload={() => saved(initial.id)} /></div>) :
           <button className="justify-self-start text-primary" onClick={() => goToTab("members")}>{t("fmTeam.memberResources")} →</button>}</section>
       <section className="fm-panel grid gap-3"><h2 className="text-base font-semibold">{t("fmTeam.qaService")}</h2>{qa}</section></> },

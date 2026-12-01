@@ -101,7 +101,7 @@ class RouteTest(unittest.TestCase):
     def test_project_routes_native_account_and_ownership(self):
         base = "/api/v1/forgemind"
         data = {"name": "Project", "repository": "org/repo", "version": "", "features": ["read"],
-                "members": [{"user": 8, "features": ["read"]}]}
+                "members": [{"user": 8, "features": ["read"], "memberName": "untrusted client name"}]}
         self.assertEqual(self.client.get(base + "/projects").status_code, 403)
         self.enterContext(patch.dict("os.environ", FORGEMIND_PROJECTS_ENABLED="1"))
         directory = {8: {"user": 8, "name": "Alice", "account": "alice"}}
@@ -109,6 +109,7 @@ class RouteTest(unittest.TestCase):
             self.assertEqual(self.client.get(base + "/members").json()["data"]["result"], list(directory.values()))
             self.assertEqual(self.client.put(base + "/projects/example", json=data).status_code, 200)
             self.assertEqual(self.transport.call_args.args, ("project-save",))
+            self.assertEqual(self.transport.call_args.kwargs["change"]["members"][0]["memberName"], "Alice")
             self.assertNotIn("features", self.transport.call_args.kwargs["change"])
             verify = dict(operation="deploy", version="0" * 64)
             endpoint = base + "/projects/example/members/"
