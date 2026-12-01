@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { hostApi, retirementApi, teamApi, type ManagedProject, type ProjectDeletion } from "@/controllers/API/forgemind";
+import zh from "../../../public/locales/zh-Hans/bs.json";
 import { TeamPage } from "./TeamPage";
 
 vi.mock("@/controllers/API/forgemind", () => ({
@@ -348,4 +349,3 @@ it("shows one project bot QR and lets the owner match a join request to a saved 
     members: [expect.objectContaining({ user: 3, confirm: "abcd" }), projects[0].members[1]]
   })));
 });
-import zh from "../../../public/locales/zh-Hans/bs.json";
