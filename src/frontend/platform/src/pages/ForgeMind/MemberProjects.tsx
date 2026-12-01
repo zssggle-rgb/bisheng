@@ -19,9 +19,9 @@ export function MemberProjects({ member, projects, hosts, reload }: {
   });
   const available = projects.filter(p => !p.deletion && !p.members.some(m => m.user === member.user));
   const registered = new Map(hosts.map(h => [h.name, h]));
-  const machine = (name: string) => {
+  const machine = (name: string, title?: string) => {
     const host = registered.get(name);
-    return host ? workerLabel(host) : name || t("fmTeam.unassigned");
+    return name ? workerLabel({ name, title: title || host?.title }) : t("fmTeam.unassigned");
   };
   const editor = editing && <ProjectTeamForm key={editing.id} initial={editing} user={member.user}
     users={[member]} hosts={availableHosts(hosts.filter(h => !h.retirement), projects, editing.id)} assistants={[]}
@@ -68,7 +68,7 @@ export function MemberProjects({ member, projects, hosts, reload }: {
             <span className="fm-member-mobile-label">{t("fmTeam.environments")}</span>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-2 gap-y-2">
               <dt className="text-text-2">{t("fmTeam.dev")}</dt><dd className="break-all">{machine(row.dev)}</dd>
-              <dt className="text-text-2">{t("fmTeam.test")}</dt><dd className="break-all">{machine(row.test)}
+              <dt className="text-text-2">{t("fmTeam.test")}</dt><dd className="break-all">{machine(row.test, row.testTitle)}
                 {row.paired && row.test && !registered.has(row.test) &&
                   <small className="mt-1 flex items-start gap-1 text-xs text-amber-800 dark:text-amber-400">
                     <AlertCircle size={13} className="mt-0.5 shrink-0" aria-hidden />{t("fmTeam.unregisteredQA")}</small>}

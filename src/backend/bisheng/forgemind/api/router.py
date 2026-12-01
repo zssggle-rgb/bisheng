@@ -243,6 +243,8 @@ async def save_project(project: str, change: ProjectChange):
     if any(row.user not in accounts for row in change.members):
         raise UnAuthorizedError.http_exception()
     payload = change.model_dump()
+    for row in payload["members"]:
+        row["memberName"] = accounts[row["user"]]["name"]
     for key in ("qaPort", "qaPath", "qaBuild", "releaseTarget", "releaseWorker"):
         if key not in change.model_fields_set:
             payload.pop(key)

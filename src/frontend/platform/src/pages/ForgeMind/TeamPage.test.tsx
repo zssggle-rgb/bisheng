@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { hostApi, retirementApi, teamApi, type ManagedProject, type ProjectDeletion } from "@/controllers/API/forgemind";
+import zh from "../../../public/locales/zh-Hans/bs.json";
 import { TeamPage } from "./TeamPage";
 
 vi.mock("@/controllers/API/forgemind", () => ({
@@ -302,7 +303,8 @@ it("searches existing accounts, then saves a project assignment for the selected
 it("shows every assignment immediately, preserving the other project and other members during edits", async () => {
   vi.mocked(hostApi.list).mockResolvedValue([{name: "alpha-dev", created: "", seen: null, online: true}]);
   vi.mocked(hostApi.summaries).mockResolvedValue({"alpha-dev": {title: "alpha-dev", user_ip: null}});
-  projects[0].members = [{ user: 3, dev: "alpha-dev", test: "alpha-qa", paired: true, features: ["delegate"], effective: { delegate: true } },
+  const testTitle = `Renée Li${zh.test.test}`;
+  projects[0].members = [{ user: 3, dev: "alpha-dev", test: "alpha-qa", testTitle, paired: true, features: ["delegate"], effective: { delegate: true } },
     { user: 4, dev: "", test: "", features: ["read"] }];
   projects[1].members = [{ user: 3, dev: "", test: "", features: ["read"], effective: { read: true } }];
   openPage();
@@ -311,6 +313,7 @@ it("shows every assignment immediately, preserving the other project and other m
   const beta = within(screen.getByRole("region", { name: "Beta" }));
   expect(alpha.getByText("alpha-dev", {exact: true})).toBeVisible();
   expect(alpha.getByText(/alpha-qa/)).toHaveTextContent("fmTeam.unregisteredQA");
+  expect(alpha.getByText(/alpha-qa/)).toHaveTextContent(`${testTitle} · alpha-qa`);
   expect(beta.getByText("fmTeam.active")).toBeVisible();
   expect(screen.queryByRole("combobox")).toBeNull();
   fireEvent.click(alpha.getByRole("button", { name: "fmTeam.edit" }));

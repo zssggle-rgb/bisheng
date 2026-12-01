@@ -252,6 +252,7 @@
     "deployment_busy": "プロジェクトの検証を実行中です。",
     "deployment_version_mismatch": "テストサービスで候補コミットを確認できません。",
     "deployment_failed": "デプロイが失敗しました。",
+    "deployment_decision_required": "担当の開発者によるメンテナンス操作の確認を待っています。",
     "deployment_probe_failed": "稼働バージョンを読み取れません。",
     "deployment_entry_missing": "対応するデプロイまたは検証コマンドがありません。",
     "defaultBranchHead": "リモートの既定ブランチの最新コミット",
