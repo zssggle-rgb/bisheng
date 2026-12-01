@@ -252,6 +252,7 @@
     "deployment_busy": "A verification is running for this project.",
     "deployment_version_mismatch": "The test service did not report the candidate commit.",
     "deployment_failed": "Deployment failed. Check the test service.",
+    "deployment_decision_required": "Waiting for the assigned developer to confirm maintenance.",
     "deployment_probe_failed": "Could not read the running version from the test service.",
     "deployment_entry_missing": "The repository has no supported test deployment and probe commands.",
     "defaultBranchHead": "Latest commit on the remote default branch",

@@ -252,6 +252,7 @@
     "deployment_busy": "项目正在验证部署，请等待完成。",
     "deployment_version_mismatch": "测试服务返回的版本与候选提交不一致。",
     "deployment_failed": "部署未完成，请检查测试服务。",
+    "deployment_decision_required": "等待配对开发人员确认维护操作。",
     "deployment_probe_failed": "未能从测试服务读到在线版本。",
     "deployment_entry_missing": "仓库缺少可用的测试部署或探测入口。",
     "defaultBranchHead": "默认使用远端默认分支的最新提交",
