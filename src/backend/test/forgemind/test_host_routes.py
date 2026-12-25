@@ -47,6 +47,12 @@ class RouteTest(unittest.TestCase):
                 self.assertEqual(r.json()["data"],{"result":[]})
                 self.assertEqual(self.transport.call_args.args,(action,))
 
+    def test_inventory_projection_obeys_server_project_switch(self):
+        for enabled in ("0", "1"):
+            with patch.dict("os.environ", FORGEMIND_PROJECTS_ENABLED=enabled):
+                self.client.get(self.root + "/inventory?show_projects=true")
+                self.transport.assert_called_with("host-inventory", show_projects=enabled == "1")
+
     def test_other_user_and_tenant_cannot_reach_transport(self):
         for self.user,self.tenant in ((22,4),(21,5)):
             self.assertFalse(self.client.get(self.root+"/access").json()["data"]["enabled"])
