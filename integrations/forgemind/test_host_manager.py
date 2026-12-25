@@ -3,6 +3,7 @@ from contextlib import nullcontext
 from pathlib import Path
 import sqlite3
 import subprocess
+import time
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -38,6 +39,27 @@ class HostManagerTest(unittest.TestCase):
         return {"list": self.uid if "--uuid" in args else self.name, "dumpxml": self.xml,
                 "domstate": "running", "domblkinfo": "Capacity: 51539607552",
                 "net-dhcp-leases": "lease mac ipv4 192.0.2.78/24", "desc": ""}[command]
+
+    def test_inventory_verifies_identity_and_separates_capacity_from_allocation(self):
+        xml = self.xml.replace("<domain>", "<domain><name>guest</name>")
+        def read(command, *args, timeout):
+            self.assertLessEqual(timeout, 8)
+            if command == "domblkinfo":
+                return "Capacity: 51539607552\nAllocation: 1073741824"
+            return xml if command == "dumpxml" else self.virsh(command, *args)
+        with patch.object(self.m, "virsh", side_effect=read):
+            self.assertIsNone(self.m.inventory_guest(str(uuid4()), time.monotonic() + 20))
+            result = self.m.inventory_guest(self.uid, time.monotonic() + 20)
+            self.assertEqual((result["name"], result["disk"], result["allocated"]), ("guest", 48, 1))
+            self.assertEqual((result["power"], result["memory"]), ("running", 8))
+            self.assertNotIn("ssh_config", result)
+
+    def test_expired_inventory_budget_never_starts_ssh(self):
+        with patch.object(self.m, "remote") as remote, self.assertRaises(TimeoutError):
+            self.m.inventory_guest(self.uid, 0)
+        remote.assert_not_called()
+        with patch.object(self.m, "binding", side_effect=Problem("identity_changed")), self.assertRaises(ValueError):
+            self.m.inventory_binding(self.name)
 
     def test_enroll_uses_the_site_node_in_a_noninteractive_session(self):
         self.m.cfg.update(connect_script="connect.py", hub_address="hub.example", enroll_cli="/site/bin/cli.ts",

@@ -72,6 +72,11 @@ def hosts():
     return call("list")
 
 
+@protected.get("/inventory")
+def host_inventory():
+    return call("host-inventory", show_projects=os.getenv("FORGEMIND_PROJECTS_ENABLED") == "1")
+
+
 @protected.get("/options")
 def options():
     return call("options")

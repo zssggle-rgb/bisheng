@@ -1,6 +1,8 @@
 # ForgeMind host management
 
-The admin console exposes `/forgemind/hosts` for one configured owner and management tenant. Each list entry is a worker identity registered in the selected Autoloop Hub. Its current heartbeat and its virtual machine's power state are independent.
+The admin console exposes `/forgemind/hosts` for one configured owner and management tenant. The protected `/inventory` read uses the same `host-inventory` controller action as the owner's MCP. Virtual machines are grouped by verified UUID. External devices, unresolved registrations and history stay separate. A worker heartbeat is independent of power state. The existing list API continues to return worker identities for pairing and maintenance.
+
+Install the matching ForgeMind `project_console/host_inventory.py` with the controller before updating clients. For shared controller services, unregistered paired guests and external devices, configure the optional read-only `hostLocations` map described in ForgeMind's `docs/host-inventory.md`. Reuse creation receipts for managed VMs. Unknown registrations remain visible without guessing from their names. This mapping has no effect on write authorization.
 
 ## Deployment settings
 

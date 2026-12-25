@@ -49,9 +49,9 @@ class Manager:
                "-oConnectTimeout=4", self.cfg["hypervisor"], shlex.join(["env", "LC_ALL=C", *args])]
         return run(cmd, timeout)
 
-    def virsh(self, *args, write=False):
+    def virsh(self, *args, write=False, timeout=12):
         mode = [] if write else ["--readonly"]
-        return self.remote("virsh", *mode, "-c", "qemu:///system", *args)
+        return self.remote("virsh", *mode, "-c", "qemu:///system", *args, timeout=timeout)
 
     def workers(self, name=None):
         db_path = Path(self.cfg["hub_db"]).expanduser().resolve().as_uri()
@@ -63,13 +63,16 @@ class Manager:
             rows = db.execute(query + " ORDER BY k.name", () if name is None else (name,)).fetchall()
         return [dict(name=n, created=c, seen=s) for n, c, s in rows]
 
-    def listing(self):
-        rows = self.workers()
+    def status(self):
         try:
-            agents = json.loads(run([*self.cfg["status_cli"], "status", "--json"]))["agents"]
-            online = {a["worker"]: a["online"] for a in agents if isinstance(a.get("online"), bool)}
-        except (KeyError, ValueError, OSError, subprocess.SubprocessError):
-            online = {}
+            return json.loads(run([*self.cfg["status_cli"], "status", "--json"]))
+        except (ValueError, OSError, subprocess.SubprocessError):
+            return {}
+
+    def listing(self, status=None):
+        rows = self.workers()
+        agents = (self.status() if status is None else status).get("agents", [])
+        online = {a["worker"]: a["online"] for a in agents if isinstance(a.get("online"), bool)}
         now = time.time()
         for row in rows:
             row["online"] = online.get(row["name"])
@@ -307,23 +310,51 @@ print(json.dumps(result))
             raise Problem("identity_changed")
         return root
 
-    def details(self, name):
-        root = self.instance(name)
-        if root is None:
-            return None
+    def inventory_binding(self, name):
+        try:
+            return self.binding(name).get("uuid")
+        except Problem as exc:
+            raise ValueError("unverified location") from exc
+
+    def _resources(self, root, read):
         uid = root.findtext("uuid")
         network = root.find("metadata/{urn:forgemind:worker:network:1}user-network")
         memory = root.find("memory")
         units = {"b": 1, "bytes": 1, "KiB": 1024, "MiB": 1024**2, "GiB": 1024**3,
                  "KB": 1000, "MB": 1000**2, "GB": 1000**3}
-        state = self.virsh("domstate", uid)
+        state = read("domstate", uid)
         disk = next((d.find("target").get("dev") for d in root.findall("devices/disk")
                      if d.get("device") == "disk" and d.find("target") is not None), None)
-        capacity = None
+        capacity = allocated = None
         if disk:
-            info = self.virsh("domblkinfo", uid, disk)
+            info = read("domblkinfo", uid, disk)
             match = re.search(r"^Capacity:\s*(\d+)", info, re.M)
             capacity = int(match[1]) / 1024**3 if match else None
+            match = re.search(r"^Allocation:\s*(\d+)", info, re.M)
+            allocated = int(match[1]) / 1024**3 if match else None
+        return dict(uuid=uid, power=state, cpus=int(root.findtext("vcpu")),
+                    memory=int(memory.text) * units[memory.get("unit", "KiB")] / 1024**3,
+                    disk=capacity, allocated=allocated, user_ip=network.get("address") if network is not None else None)
+
+    def inventory_guest(self, uid, deadline):
+        def read(*args):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("inventory budget exhausted")
+            return self.virsh(*args, timeout=min(remaining, 8))
+
+        root = ET.fromstring(read("dumpxml", "--inactive", str(UUID(uid))))
+        if root.findtext("uuid") != uid or not root.findtext("name"):
+            return None
+        name = root.findtext("name")
+        return dict(self._resources(root, read), name=name, title=root.findtext("title") or name)
+
+    def details(self, name):
+        root = self.instance(name)
+        if root is None:
+            return None
+        facts = self._resources(root, self.virsh)
+        uid = facts["uuid"]
         platform_ip = None
         for nic in root.findall("devices/interface"):
             source, mac = nic.find("source"), nic.find("mac")
@@ -336,9 +367,7 @@ print(json.dumps(result))
                     platform_ip = fields[fields.index("ipv4") + 1].split("/")[0]
                     break
         binding = self.binding(name)
-        return dict(uuid=uid, title=root.findtext("title") or name, power=state,
-                    cpus=int(root.findtext("vcpu")), memory=int(memory.text) * units[memory.get("unit", "KiB")] / 1024**3,
-                    disk=capacity, user_ip=network.get("address") if network is not None else None,
+        return dict(facts, title=root.findtext("title") or name,
                     platform_ip=platform_ip, image=binding.get("image"),
                     mutable=binding.get("uuid") == uid, connection=bool(binding.get("ssh_config")) and binding.get("uuid") == uid)
 
@@ -598,6 +627,9 @@ print(json.dumps(result))
                 raise Problem(str(exc)) from None
         if action == "list":
             return self.listing()
+        if action == "host-inventory":
+            from project_console.host_inventory import inventory
+            return inventory(self, self.status(), req.get("search", ""), show_projects=req.get("show_projects", True))
         if action == "options":
             return self.options()
         if action == "summaries":
