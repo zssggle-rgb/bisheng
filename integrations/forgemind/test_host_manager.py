@@ -39,6 +39,19 @@ class HostManagerTest(unittest.TestCase):
                 "domstate": "running", "domblkinfo": "Capacity: 51539607552",
                 "net-dhcp-leases": "lease mac ipv4 192.0.2.78/24", "desc": ""}[command]
 
+    def test_inventory_verifies_identity_and_separates_capacity_from_allocation(self):
+        xml = self.xml.replace("<domain>", "<domain><name>guest</name>")
+        def read(command, *args):
+            if command == "domblkinfo":
+                return "Capacity: 51539607552\nAllocation: 1073741824"
+            return xml if command == "dumpxml" else self.virsh(command, *args)
+        with patch.object(self.m, "virsh", side_effect=read):
+            self.assertIsNone(self.m.inventory_guest(str(uuid4())))
+            result = self.m.inventory_guest(self.uid)
+            self.assertEqual((result["name"], result["disk"], result["allocated"]), ("guest", 48, 1))
+            self.assertEqual((result["power"], result["memory"]), ("running", 8))
+            self.assertNotIn("ssh_config", result)
+
     def test_enroll_uses_the_site_node_in_a_noninteractive_session(self):
         self.m.cfg.update(connect_script="connect.py", hub_address="hub.example", enroll_cli="/site/bin/cli.ts",
                           status_cli=["/runtime/bin/node", "/site/bin/cli.ts"])

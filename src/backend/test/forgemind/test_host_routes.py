@@ -35,6 +35,7 @@ class RouteTest(unittest.TestCase):
             self.assertIsNone(self.transport.call_args.kwargs["user_ip"])
         self.assertTrue(self.client.get(self.root+"/access").json()["data"]["enabled"])
         for method, path, body, action in [
+            ("GET", "/inventory", None, "host-inventory"),
             ("GET", "", None, "list"), ("GET","/summaries",None,"summaries"), ("GET","/options",None,"options"),
             ("GET","/instances/demo-host",None,"detail"), ("GET","/instances/options",None,"detail"), ("POST","",self.payload,"create"),
             ("GET","/requests/"+self.uid,None,"progress"), ("POST","/requests/"+self.uid+"/resume",None,"resume"),
@@ -50,6 +51,7 @@ class RouteTest(unittest.TestCase):
         for self.user,self.tenant in ((22,4),(21,5)):
             self.assertFalse(self.client.get(self.root+"/access").json()["data"]["enabled"])
             self.assertEqual(self.client.get(self.root).status_code,403)
+            self.assertEqual(self.client.get(self.root+"/inventory").status_code,403)
             self.assertEqual(self.client.post(self.root,json=self.payload).status_code,403)
             self.assertEqual(self.client.put(self.root+"/instances/demo-host/title",json={"uuid":self.uid,"title":"x"}).status_code,403)
         self.transport.assert_not_called()

@@ -72,6 +72,11 @@ def hosts():
     return call("list")
 
 
+@protected.get("/inventory")
+def host_inventory():
+    return call("host-inventory")
+
+
 @protected.get("/options")
 def options():
     return call("options")

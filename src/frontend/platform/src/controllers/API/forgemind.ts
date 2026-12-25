@@ -7,6 +7,19 @@ const url = "/api/v1/forgemind/hosts";
 const instanceUrl = (name: string) => url + "/instances/" + encodeURIComponent(name);
 export type Host = { name: string; created: string; seen: string | null; online: boolean | null;
   retirement?: "pending" | "retired" | "destroyed" | "purged"; disposable?: boolean };
+export type Machine = {
+  name: string; title?: string; kind: "vm" | "device"; uuid?: string; power?: string;
+  cpus?: number; memory?: number; disk?: number | null; allocated?: number | null; user_ip?: string | null;
+  executors: Host[]; agents: string[]; registrations: string[];
+  projects: { name: string; role: "dev" | "test" | "route" }[];
+  ruleCount: number | null; tasks30d: number | null; lastTask: string | null; active: number | null;
+  usage: "busy" | "reserved" | "unknown" | "recent" | "review";
+};
+export type HostInventory = {
+  hosts: Machine[]; unresolved: string[]; history: Host[]; warnings: string[];
+  totals: { machines: number; vms: number; devices: number; executors: number; running: number; review: number;
+    cpus: number | null; memory: number | null; disk: number | null; allocated: number | null };
+};
 export type Instance = {
   uuid: string; title: string; power: string; cpus: number; memory: number; disk: number | null;
   user_ip: string | null; platform_ip: string | null; image: string | null; mutable: boolean; connection: boolean;
@@ -30,6 +43,7 @@ export function useHostAccess(projects = false) {
   return { access, scope };
 }
 export const hostApi = {
+  inventory: () => unpack<HostInventory>(request.get(url + "/inventory")),
   list: () => unpack<Host[]>(request.get(url)),
   summaries: () => unpack<Record<string, Pick<Instance, "title" | "user_ip">>>(request.get(url + "/summaries")),
   options: () => unpack<HostOptions>(request.get(url + "/options")),
